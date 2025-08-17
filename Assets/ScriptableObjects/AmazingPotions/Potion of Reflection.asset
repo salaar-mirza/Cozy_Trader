@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5849dd91134a68d4aa6e333c0c61c162, type: 3}
+  m_Name: Potion of Reflection
+  m_EditorClassIdentifier: Assembly-CSharp::RPG.Data.ItemData
+  itemID: APN004
+  itemName: Potion of Reflection
+  icon: {fileID: -6555546932532730658, guid: bf1b00a45d45015458cf4fd903f627ae, type: 3}
+  itemType: 6
+  itemRarity: 2
+  buyingPrice: 1500
+  sellingPrice: 600
+  isPlayerStackable: 1
+  maxStack: 99
+  weight: 3
+  description: Reflects damage

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5849dd91134a68d4aa6e333c0c61c162, type: 3}
+  m_Name: Crystal Shard
+  m_EditorClassIdentifier: Assembly-CSharp::RPG.Data.ItemData
+  itemID: RES005
+  itemName: Crystal Shard
+  icon: {fileID: 488658986244421788, guid: efc042618e1cac047909aa0c86e1ce10, type: 3}
+  itemType: 5
+  itemRarity: 1
+  buyingPrice: 400
+  sellingPrice: 160
+  isPlayerStackable: 1
+  maxStack: 99
+  weight: 2
+  description: Magic item base

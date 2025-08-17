@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5849dd91134a68d4aa6e333c0c61c162, type: 3}
+  m_Name: Dragon Scale Set
+  m_EditorClassIdentifier: Assembly-CSharp::RPG.Data.ItemData
+  itemID: ARM005
+  itemName: "Dragon Scale Set\t"
+  icon: {fileID: 8733890810990290656, guid: e0f0a91b6d31aaf49becb111ade0bb25, type: 3}
+  itemType: 1
+  itemRarity: 2
+  buyingPrice: 1800
+  sellingPrice: 720
+  isPlayerStackable: 0
+  maxStack: 99
+  weight: 5
+  description: High all-around protection

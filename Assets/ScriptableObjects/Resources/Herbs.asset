@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5849dd91134a68d4aa6e333c0c61c162, type: 3}
+  m_Name: Herbs
+  m_EditorClassIdentifier: Assembly-CSharp::RPG.Data.ItemData
+  itemID: RES002
+  itemName: Herbs
+  icon: {fileID: -4625568834929698767, guid: 36551cece05375c4dab947be1780cc6a, type: 3}
+  itemType: 5
+  itemRarity: 0
+  buyingPrice: 120
+  sellingPrice: 50
+  isPlayerStackable: 1
+  maxStack: 99
+  weight: 1
+  description: Potion base

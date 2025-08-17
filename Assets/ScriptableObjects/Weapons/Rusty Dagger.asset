@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5849dd91134a68d4aa6e333c0c61c162, type: 3}
+  m_Name: Rusty Dagger
+  m_EditorClassIdentifier: Assembly-CSharp::RPG.Data.ItemData
+  itemID: WPN001
+  itemName: Rusty Dagger
+  icon: {fileID: -2267980960697955332, guid: a10b282fa7a19c74eb4151e14e554d98, type: 3}
+  itemType: 1
+  itemRarity: 0
+  buyingPrice: 100
+  sellingPrice: 40
+  isPlayerStackable: 0
+  maxStack: 99
+  weight: 2
+  description: Basic melee weapon

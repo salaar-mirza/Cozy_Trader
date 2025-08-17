@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5849dd91134a68d4aa6e333c0c61c162, type: 3}
+  m_Name: Damascus Sword
+  m_EditorClassIdentifier: Assembly-CSharp::RPG.Data.ItemData
+  itemID: WPN002
+  itemName: Damascus Sword
+  icon: {fileID: -8136217108761832716, guid: d287f61bb9abc4c438095d8b69b9e29c, type: 3}
+  itemType: 1
+  itemRarity: 0
+  buyingPrice: 200
+  sellingPrice: 80
+  isPlayerStackable: 0
+  maxStack: 99
+  weight: 2
+  description: Slightly sharper

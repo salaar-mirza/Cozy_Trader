@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5849dd91134a68d4aa6e333c0c61c162, type: 3}
+  m_Name: Thunder Blade
+  m_EditorClassIdentifier: Assembly-CSharp::RPG.Data.ItemData
+  itemID: WPN005
+  itemName: Thunder Blade
+  icon: {fileID: 7270826824317963914, guid: 240b23e49c0c3364d91f1e06cfb42793, type: 3}
+  itemType: 1
+  itemRarity: 2
+  buyingPrice: 2000
+  sellingPrice: 800
+  isPlayerStackable: 0
+  maxStack: 99
+  weight: 4
+  description: Lightning-based crit hit
