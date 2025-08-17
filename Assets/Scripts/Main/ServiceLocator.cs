@@ -36,6 +36,8 @@ namespace ServiceLocator.Main
         {
             if (eventService == null)
                 eventService = new EventService();
+            //if (uiService == null)
+            //    uiService = new UiService(); // Ensure UiService is assigned in the scene
 
             // uiService is already assigned in inspector, no need to FindObjectOfType
         }
