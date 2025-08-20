@@ -1,5 +1,4 @@
-namespace ServiceLocator.Data
-{
+
     public enum ItemTypes
     {
         Allitems = 0,
@@ -17,4 +16,4 @@ namespace ServiceLocator.Data
         Rare = 1,
         Epic = 2
     }
-}
+
