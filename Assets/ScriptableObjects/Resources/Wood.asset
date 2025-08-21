@@ -19,7 +19,7 @@ MonoBehaviour:
   itemRarity: 0
   buyingPrice: 100
   sellingPrice: 40
-  isPlayerStackable: 0
+  isPlayerStackable: 1
   maxStack: 99
   weight: 1
   description: Crafting material
