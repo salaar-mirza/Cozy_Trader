@@ -36,7 +36,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: -2, y: -3}
-  m_SizeDelta: {x: 50, y: 40}
+  m_SizeDelta: {x: 30, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &885662145690566814
 CanvasRenderer:
@@ -88,6 +88,7 @@ GameObject:
   - component: {fileID: 1455934083299273898}
   - component: {fileID: 1637582735872821068}
   - component: {fileID: 6819911039990865207}
+  - component: {fileID: 3099808736661098072}
   m_Layer: 5
   m_Name: ItemButton
   m_TagString: Untagged
@@ -198,6 +199,23 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3099808736661098072
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3089571086560634599}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 411f3ec4b0abbe040a681eb905fd1806, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  button: {fileID: 6819911039990865207}
+  rootButtonImage: {fileID: 1637582735872821068}
+  itemIcon: {fileID: 1637582735872821068}
+  nameText: {fileID: 2690671345523453542}
+  rightText: {fileID: 3795494295966224}
 --- !u!1 &4529671545091602032
 GameObject:
   m_ObjectHideFlags: 0
