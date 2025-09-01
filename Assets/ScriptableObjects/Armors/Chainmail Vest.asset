@@ -15,7 +15,7 @@ MonoBehaviour:
   itemID: ARM002
   itemName: Chainmail Vest
   icon: {fileID: 6943214352672429512, guid: 5eb7bd8cf1cfa2d499d079341fc5d306, type: 3}
-  itemType: 1
+  itemType: 4
   itemRarity: 0
   buyingPrice: 180
   sellingPrice: 70

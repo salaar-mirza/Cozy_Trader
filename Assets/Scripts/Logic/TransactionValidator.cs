@@ -1,5 +1,5 @@
 // Scripts/Logic/TransactionValidator.cs
-public sealed class TransactionValidator
+public sealed class TransactionValidator // this class can not be inherited
 {
     public ValidationResult validatePurchase(PlayerInventory player, ShopInventory shop, ItemData item, int qty)
     {

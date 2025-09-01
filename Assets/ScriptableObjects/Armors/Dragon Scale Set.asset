@@ -15,7 +15,7 @@ MonoBehaviour:
   itemID: ARM005
   itemName: "Dragon Scale Set\t"
   icon: {fileID: 8733890810990290656, guid: e0f0a91b6d31aaf49becb111ade0bb25, type: 3}
-  itemType: 1
+  itemType: 4
   itemRarity: 2
   buyingPrice: 1800
   sellingPrice: 720

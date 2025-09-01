@@ -18,17 +18,12 @@ public class GameContext : MonoBehaviour
     [HideInInspector] public PlayerInventory player;
     [HideInInspector] public ShopInventory shop;
 
-    private void Awake()
+    // Dependency Injection: allow setting externally
+    public void SetDependencies(PlayerInventory playerInventory, ShopInventory shopInventory)
     {
-        player = new PlayerInventory();
-        player.initialize(startingCoins, maxInventoryWeight);
-
-        shop = new ShopInventory();
-        shop.initialize(itemPool, itemsPerRefresh);
+        player = playerInventory;
+        shop = shopInventory;
     }
 
-    private void Start()
-    {
-        shop.refreshShop();
-    }
+  
 }

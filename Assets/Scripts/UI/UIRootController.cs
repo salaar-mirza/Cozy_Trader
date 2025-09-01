@@ -8,6 +8,8 @@
 // - Proceed to Buy/Sell panel with +/- clamped by stock/coins/weight/stack
 // - Correct price visibility per context (Buy in Shop, Sell in Inventory)
 // - Category filtering 
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -16,8 +18,10 @@ public enum UIPanelMode { Hidden, Shop, Inventory }
 
 public class UIRootController : MonoBehaviour
 {
-    [Header("Context")]
-    public GameContext game;
+    //[Header("Context")]
+    private GameContext game;
+    // If you need AudioManager reference, uncomment the next line
+     private AudioManager audioManager;
 
     [Header("Top bar")]
     public TMP_Text headerText;
@@ -77,12 +81,26 @@ public class UIRootController : MonoBehaviour
     public Button resourcesBtn;
     public Button scrollsBtn;
 
+    [Header("Popup")]
+    public PopupPanel popup;
+
     private UIPanelMode mode = UIPanelMode.Hidden;
     private ItemData currentItem;
     private bool isBuying;
     private int selectedQty = 1;
 
     private ItemTypes? currentCategory = null; // set by category buttons
+
+    // Tracks whether we've already shown the gather-resources hint
+    private bool gatherHintShown = false;
+
+
+    public void SetDependencies(GameContext game, AudioManager audio)
+    {
+        this.game = game;
+        
+        this.audioManager = audio;
+    }
 
     private void Awake()
     {
@@ -118,15 +136,27 @@ public class UIRootController : MonoBehaviour
         if (toggleButtonRight) toggleButtonRight.onClick.AddListener(TogglePanels);
         if (exitButton) exitButton.onClick.AddListener(CloseAll);
 
-      
+        // Play click SFX for top buttons (non-blocking if AudioManager not present)
+        if (enterShopButton) enterShopButton.onClick.AddListener(() => audioManager?.PlayClick());
+        if (refreshShopButton) refreshShopButton.onClick.AddListener(() => audioManager?.PlayClick());
+        if (gatherResButton) gatherResButton.onClick.AddListener(() => audioManager?.PlayClick());
+        if (toggleButtonLeft) toggleButtonLeft.onClick.AddListener(() => audioManager?.PlayClick());
+        if (toggleButtonRight) toggleButtonRight.onClick.AddListener(() => audioManager?.PlayClick());
+        if (exitButton) exitButton.onClick.AddListener(() => audioManager?.PlayClick());
 
         // Wire description proceed
         if (descProceedButton) descProceedButton.onClick.AddListener(ProceedFromDescription);
+        if (descProceedButton) descProceedButton.onClick.AddListener(() => audioManager?.PlayClick());
 
         // Wire buy/sell +/-/confirm
         if (bsMinusButton) bsMinusButton.onClick.AddListener(OnMinus);
         if (bsPlusButton) bsPlusButton.onClick.AddListener(OnPlus);
         if (bsConfirmButton) bsConfirmButton.onClick.AddListener(OnConfirm);
+
+        // Play click for buy/sell buttons
+        if (bsMinusButton) bsMinusButton.onClick.AddListener(() => audioManager?.PlayClick());
+        if (bsPlusButton) bsPlusButton.onClick.AddListener(() => audioManager?.PlayClick());
+        if (bsConfirmButton) bsConfirmButton.onClick.AddListener(() => audioManager?.PlayClick());
 
         // Category buttons (optional)
         if (allItemsBtn) allItemsBtn.onClick.AddListener(() => SetCategory(null));
@@ -136,9 +166,20 @@ public class UIRootController : MonoBehaviour
         if (resourcesBtn) resourcesBtn.onClick.AddListener(() => SetCategory(ItemTypes.Resource));
         if (scrollsBtn) scrollsBtn.onClick.AddListener(() => SetCategory(ItemTypes.Scroll));
 
+        // Play click for category buttons
+        if (allItemsBtn) allItemsBtn.onClick.AddListener(() => audioManager?.PlayClick());
+        if (weaponsBtn) weaponsBtn.onClick.AddListener(() => audioManager?.PlayClick());
+        if (armorsBtn) armorsBtn.onClick.AddListener(() => audioManager?.PlayClick());
+        if (potionsBtn) potionsBtn.onClick.AddListener(() => audioManager?.PlayClick());
+        if (resourcesBtn) resourcesBtn.onClick.AddListener(() => audioManager?.PlayClick());
+        if (scrollsBtn) scrollsBtn.onClick.AddListener(() => audioManager?.PlayClick());
+
         // Initial state
         ShowEnterOnly();
         syncTopBar();
+
+        // Start background music if AudioManager present
+        audioManager.PlayMusic();
     }
 
     private void OnClickRefreshShop()
@@ -149,6 +190,7 @@ public class UIRootController : MonoBehaviour
     private void Start()
     {
         syncTopBar();
+       
     }
 
     private void OnDestroy()
@@ -204,6 +246,27 @@ public class UIRootController : MonoBehaviour
         HideBuySell();
         ApplyTopBarVisibility();
         rebuildShopList();
+
+        // Show gather-resource hint only the first time player opens the shop.
+        if (!gatherHintShown && popup != null)
+        {
+            StartCoroutine(ShowGatherHintDelayed());
+        }
+
+    }
+
+    private IEnumerator ShowGatherHintDelayed()
+    {
+        // random gap between 3 and 5 seconds
+        float delay = UnityEngine.Random.Range(3f, 5f);
+        yield return new WaitForSeconds(delay);
+
+        if (!gatherHintShown && popup != null)
+        {
+            // Message can be customized 
+            popup.Show("Tip: Use Gather Resources in Inventory to collect items you can sell for coins!");
+            gatherHintShown = true;
+        }
     }
 
     private void OpenInventory()
@@ -289,7 +352,7 @@ public class UIRootController : MonoBehaviour
 
         string rightStr = fromShop ? $"{rightNumber}" : $"{rightNumber}";
         binder.SetVisuals(item.icon, item.name, rightStr);
-        binder.SetOnClick(() => ShowDescription(item, fromShop));
+        binder.SetOnClick(() => { ShowDescription(item, fromShop); audioManager?.PlayClick(); });
     }
 
     private void ClearChildren(Transform t)
@@ -317,13 +380,7 @@ public class UIRootController : MonoBehaviour
         SetAvailableText(available);
 
         // Price visibility
-        //if (descBuy)  descBuy.gameObject.SetActive(fromShop);
-        //if (r_descBuy) { r_descBuy.gameObject.SetActive(fromShop); r_descBuy.text = $"{item.buyingPrice}k" ; }
-        //if (descSell) descSell.gameObject.SetActive(!fromShop);
-        //if (r_descSell) { r_descSell.gameObject.SetActive(!fromShop); r_descSell.text = $" {item.sellingPrice}k"; }
-        // Price visibility and values (strict order: hide both, then show one)
         SetPriceVisibility(fromShop, item);
-
 
         if (descNotes) descNotes.text = string.IsNullOrEmpty(item.description) ? "No additional info." : item.description;
 
@@ -344,25 +401,13 @@ public class UIRootController : MonoBehaviour
         {
             if (descBuy) descBuy.gameObject.SetActive(true);               
             if (r_descBuy) { r_descBuy.gameObject.SetActive(true); r_descBuy.text = $"{ item.buyingPrice}"; }
-            //if (r_descBuy) { r_descBuy.gameObject.SetActive(true); r_descBuy.text = $"{FormatMoney(item.buyingPrice)}"; }
         }
         else
         {
             if (descSell) descSell.gameObject.SetActive(true);             
             if (r_descSell) { r_descSell.gameObject.SetActive(true); r_descSell.text = $"{item.sellingPrice}"; }
-            //if (r_descSell) { r_descSell.gameObject.SetActive(true); r_descSell.text = $"{FormatMoney(item.sellingPrice)}"; }
         }
     }
-
-    //Optional formatting helper so "k" shows only when intended
-    //private string FormatMoney(int value)
-    //{
-    //    // If your UI uses “000k” style, keep the ‘k’. If not, switch to plain value.
-    //    // Example: 1500 -> "1.5k", 700 -> "700"
-    //    if (value >= 1000) return $"{(value / 1000f):0.#}k";
-    //    return value.ToString();
-    //}
-
 
     private void SetAvailableText(int value)
     {
@@ -462,7 +507,7 @@ public class UIRootController : MonoBehaviour
         if (bsMinusButton) bsMinusButton.interactable = selectedQty > 1;
     }
 
-    // Optional: while adjusting +/- show a preview of post-transaction "Available" in description
+    //  while adjusting +/- show a preview of post-transaction "Available" in description
     private void PreviewAvailableDuringAdjust()
     {
         if (!(descriptionPanel && descriptionPanel.activeSelf) || currentItem == null) return;
@@ -479,15 +524,19 @@ public class UIRootController : MonoBehaviour
         if (isBuying)
         {
             var res = game.shop.tryBuyItem(game.player, currentItem, selectedQty, new TransactionValidator());
-            if (!res.isValid) { ShowFeedback(res.errorMessage); return; }
+            if (!res.isValid) { audioManager?.PlayFailure(); ShowFeedback(res.errorMessage); return; }
 
+            // Play SFX for successful buy
+            audioManager?.PlaySuccess();
             rebuildShopList();
         }
         else
         {
             var res = game.player.trySellItem(currentItem, selectedQty);
-            if (!res.isValid) { ShowFeedback(res.errorMessage); return; }
+            if (!res.isValid) { audioManager?.PlayFailure(); ShowFeedback(res.errorMessage); return; }
 
+            // Play SFX for successful sell (same as buy)
+            audioManager?.PlaySuccess();
             rebuildInventoryList();
         }
 
@@ -503,23 +552,58 @@ public class UIRootController : MonoBehaviour
         HideBuySell();
     }
 
-    // Minimal feedback (can replace with your popup later)
+    //  feedback 
     private void ShowFeedback(string msg)
     {
-        Debug.LogWarning($"[UI] {msg}");
+        if (popup != null) popup.Show(msg);
+        else Debug.LogWarning($"[UI] {msg}");
     }
 
     // Simple gather to demo Inventory button behavior
     private void MockGatherResource()
     {
-        ItemData pick = null;
-        foreach (var it in game.itemPool)
-        {
-            if (it != null && it.isPlayerStackable) { pick = it; break; }
-        }
-        if (pick == null) { ShowFeedback("No stackable resource configured."); return; }
 
-        var res = game.player.tryAddItem(pick, 1);
-        if (!res.isValid) ShowFeedback(res.errorMessage);
+        // Choose a stackable resource item from the pool
+        ItemData pick = null;
+
+        // collect all resource-type items and pick a random one to avoid always picking the first (e.g. woods)
+        var candidates = new List<ItemData>();
+        if (game != null && game.itemPool != null)
+        {
+            foreach (var it in game.itemPool)
+            {
+                if (it != null && it.itemType == ItemTypes.Resource) candidates.Add(it);
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            ShowFeedback("No resource items configured.");
+            return;
+        }
+
+        // pick a random resource item from candidates
+        pick = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+
+        // Try to add 1–3 units (simple demo). You can change to fixed 1 if you prefer.
+        int qty = UnityEngine.Random.Range(1, 4); // 1..3 inclusive
+        var res = game.player.tryAddItem(pick, qty); // relies on your inventory’s validator (weight/stack)
+        if (!res.isValid)
+        {
+            // Typical messages: "Inventory capacity exceeded", "Stack limit reached"
+            audioManager?.PlayFailure();
+            ShowFeedback(res.errorMessage);
+            return;
+        }
+
+        // Success — refresh inventory list and top bar
+        audioManager?.PlaySuccess();
+        rebuildInventoryList();
+        syncTopBar();
+
+       
+        // Use configured itemName if present, fall back to asset name
+        string itemLabel = !string.IsNullOrEmpty(pick.itemName) ? pick.itemName : pick.name;
+        ShowFeedback($"+{qty} {itemLabel} gathered.");
     }
 }
