@@ -53,7 +53,7 @@ A robust shop and inventory system built in Unity. This project demonstrates a c
 
 ### Getting Started
 
-1.  **Clone the repository:** `git clone <your-repo-url>`
+1.  **Clone the repository:** `https://github.com/salara-mirza/ShopInventory_2.git`
 2.  **Open the project** in the Unity Hub.
 3.  **Launch the project** in the Unity Editor.
 4.  Open the main scene located in the `Assets/Scenes` folder and press **Play**.
