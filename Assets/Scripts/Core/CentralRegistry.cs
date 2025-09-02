@@ -22,6 +22,11 @@ public class CentralRegistry : MonoBehaviour
         InitializeManagers();
         InitializeLogicObjects();
         InjectDependencies();
+        // Start background music from the registry after the AudioManager has been created and injected.
+        if (audioManager != null)
+        {
+            audioManager.PlayMusic();
+        }
     }
 
     private void InitializeManagers()
@@ -49,5 +54,6 @@ public class CentralRegistry : MonoBehaviour
         {
             uiRootController.SetDependencies(gameContext, audioManager);
         }
+
     }
 }

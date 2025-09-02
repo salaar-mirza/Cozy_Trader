@@ -179,7 +179,7 @@ public class UIRootController : MonoBehaviour
         syncTopBar();
 
         // Start background music if AudioManager present
-        audioManager.PlayMusic();
+        //audioManager?.PlayMusic();
     }
 
     private void OnClickRefreshShop()
