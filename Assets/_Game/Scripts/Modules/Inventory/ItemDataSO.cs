@@ -20,6 +20,7 @@ namespace Modules.Inventory
         [Tooltip("Weight in kg")]
         public float Weight;
         public int BasePrice;
+        public CurrencyType PriceCurrency = CurrencyType.Gold;
 
         [Header("Stacking Logic")]
         public bool IsStackable;
