@@ -21,6 +21,10 @@ namespace Modules.Inventory
         public float Weight;
         public int BasePrice;
         public CurrencyType PriceCurrency = CurrencyType.Gold;
+        
+        [Tooltip("The sell price will be the BasePrice multiplied by this value.")]
+        [Range(0f, 1f)] public float SellPriceModifier = 0.25f;
+        public int SellPrice => Mathf.Max(1, Mathf.FloorToInt(BasePrice * SellPriceModifier));
 
         [Header("Stacking Logic")]
         public bool IsStackable;

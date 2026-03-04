@@ -8,7 +8,7 @@ public class TestRunner : MonoBehaviour
 {
     public ItemDataSO TestItem;
 
-    private void Start()
+    private void Awake()
     {
         // 1. Register Services
         var economy = new EconomyService();
