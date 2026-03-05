@@ -23,7 +23,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 100}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 1
-  controlID: 1311
+  controlID: 4930
 --- !u!114 &2
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -149,7 +149,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 100}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 0
-  controlID: 1312
+  controlID: 4931
 --- !u!114 &4
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -174,7 +174,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 100}
   m_MaxSize: {x: 16192, y: 16192}
   vertical: 1
-  controlID: 1313
+  controlID: 4932
 --- !u!114 &5
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -199,7 +199,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 50}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
-  controlID: 1314
+  controlID: 4933
 --- !u!114 &6
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -219,8 +219,8 @@ MonoBehaviour:
     y: 0
     width: 770.4
     height: 449.6
-  m_MinSize: {x: 201, y: 221}
-  m_MaxSize: {x: 4001, y: 4021}
+  m_MinSize: {x: 200, y: 200}
+  m_MaxSize: {x: 4000, y: 4000}
   m_ActualView: {fileID: 7}
   m_Panes:
   - {fileID: 7}
@@ -830,9 +830,9 @@ MonoBehaviour:
   m_PlayAudio: 0
   m_AudioPlay: 0
   m_Position:
-    m_Target: {x: -2.5630798, y: 0.0493881, z: -0.073797606}
+    m_Target: {x: 2.658119, y: 0.7064867, z: -0.04673973}
     speed: 2
-    m_Value: {x: -2.5630798, y: 0.0493881, z: -0.073797606}
+    m_Value: {x: 2.658119, y: 0.7064867, z: -0.04673973}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -882,9 +882,9 @@ MonoBehaviour:
     speed: 2
     m_Value: {x: 0, y: 0, z: 0, w: 1}
   m_Size:
-    m_Target: 8.502265
+    m_Target: 5.3811
     speed: 2
-    m_Value: 8.502265
+    m_Value: 5.3811
   m_Ortho:
     m_Target: 1
     speed: 2
@@ -959,7 +959,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 50}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
-  controlID: 1157
+  controlID: 4811
 --- !u!114 &10
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -979,8 +979,8 @@ MonoBehaviour:
     y: 0
     width: 316.8
     height: 273.19998
-  m_MinSize: {x: 200, y: 200}
-  m_MaxSize: {x: 4000, y: 4000}
+  m_MinSize: {x: 201, y: 221}
+  m_MaxSize: {x: 4001, y: 4021}
   m_ActualView: {fileID: 11}
   m_Panes:
   - {fileID: 11}
@@ -1026,7 +1026,7 @@ MonoBehaviour:
       scrollPos: {x: 0, y: 0}
       m_SelectedIDs: 
       m_LastClickedID: 0
-      m_ExpandedIDs: 16fbffff8655000058580000
+      m_ExpandedIDs: 16fbffff86550000
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -1123,7 +1123,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 1
     m_Folders:
-    - Assets/_Game/Scripts/Core/Events
+    - Assets/_Game/Scripts/Modules/World
     m_Globs: []
     m_OriginalText: 
     m_ImportLogFlags: 0
@@ -1131,15 +1131,15 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 96
   m_LastFolders:
-  - Assets/_Game/Scripts/Core/Events
+  - Assets/_Game/Scripts/Modules/World
   m_LastFoldersGridSize: 96
   m_LastProjectPath: D:\UNITY\ShopInventory_2
   m_LockTracker:
     m_IsLocked: 0
   m_FolderTreeState:
     scrollPos: {x: 0, y: 155.80002}
-    m_SelectedIDs: 5a590000
-    m_LastClickedID: 22874
+    m_SelectedIDs: 68590000
+    m_LastClickedID: 22888
     m_ExpandedIDs: 000000002e59000030590000325900003459000036590000385900003a5900003c5900003e590000405900004259000044590000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
