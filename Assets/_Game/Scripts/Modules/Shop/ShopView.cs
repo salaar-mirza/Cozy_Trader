@@ -48,11 +48,6 @@ namespace Modules.Shop
         [SerializeField] private TextMeshProUGUI _totalCostText;
         // Note: InventoryView has _actionPreviewText, here we use _totalCostText for similar purpose
 
-        [Header("Popup")]
-        [SerializeField] private GameObject _popupPanel;
-        [SerializeField] private TextMeshProUGUI _popupText;
-        [SerializeField] private Button _popupCloseButton;
-
         [Header("HUD Info")]
         [SerializeField] private TextMeshProUGUI _weightText;
         [SerializeField] private TextMeshProUGUI _goldText;
@@ -105,11 +100,6 @@ namespace Modules.Shop
             if (_increaseQuantityButton != null) _increaseQuantityButton.onClick.AddListener(OnIncreaseQuantity);
             if (_decreaseQuantityButton != null) _decreaseQuantityButton.onClick.AddListener(OnDecreaseQuantity);
             
-            if (_popupCloseButton != null) _popupCloseButton.onClick.AddListener(() => _popupPanel.SetActive(false));
-
-            // Initial State
-            if (_popupPanel != null) _popupPanel.SetActive(false);
-            
             // Update HUD initially
             if (_inventoryService != null) UpdateHUD(_inventoryService.CurrentWeight, _inventoryService.MaxWeight);
             if (_economyService != null) UpdateGold(_economyService.GetAmount(CurrencyType.Gold));
@@ -119,39 +109,31 @@ namespace Modules.Shop
 
         private void OnEnable()
         {
-            EventBus<TransactionFailedEvent>.Subscribe(OnTransactionFailed);
-            EventBus<ItemBoughtEvent>.Subscribe(OnItemBought);
             EventBus<WeightChangedEvent>.Subscribe(OnWeightChanged);
             EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
+            EventBus<ItemBoughtEvent>.Subscribe(OnItemBought);
         }
 
         private void OnDisable()
         {
-            EventBus<TransactionFailedEvent>.Unsubscribe(OnTransactionFailed);
-            EventBus<ItemBoughtEvent>.Unsubscribe(OnItemBought);
             EventBus<WeightChangedEvent>.Unsubscribe(OnWeightChanged);
             EventBus<CurrencyChangedEvent>.Unsubscribe(OnCurrencyChanged);
+            EventBus<ItemBoughtEvent>.Unsubscribe(OnItemBought);
         }
 
         // --- Event Handlers ---
-
-        private void OnTransactionFailed(TransactionFailedEvent evt)
-        {
-            ShowPopup(evt.Reason);
-        }
-
-        private void OnItemBought(ItemBoughtEvent evt)
-        {
-            ShowPopup($"Successfully bought {evt.Quantity}x {evt.Item.Name}!");
-            // Refresh UI if needed (e.g. if we are in Inventory tab)
-            if (!_isShopTabActive) RedrawGrid();
-        }
 
         private void OnWeightChanged(WeightChangedEvent evt) => UpdateHUD(evt.CurrentWeight, evt.MaxWeight);
 
         private void OnCurrencyChanged(CurrencyChangedEvent evt)
         {
             if (evt.Type == CurrencyType.Gold) UpdateGold(evt.NewAmount);
+        }
+
+        private void OnItemBought(ItemBoughtEvent evt)
+        {
+            // Refresh the grid to reflect changes (e.g. if we add limited stock later)
+            RedrawGrid();
         }
 
         // --- Logic ---
@@ -342,19 +324,6 @@ namespace Modules.Shop
         {
             if (_goldText != null)
                 _goldText.text = $"{amount} G";
-        }
-
-        private void ShowPopup(string message)
-        {
-            if (_popupPanel != null)
-            {
-                _popupPanel.SetActive(true);
-                if (_popupText != null) _popupText.text = message;
-            }
-            else
-            {
-                Debug.Log($"[Shop Popup] {message}");
-            }
         }
     }
 }

@@ -57,15 +57,18 @@ namespace Modules.Inventory
         private bool _currentSortByRarity = true;
         private readonly List<ItemSlotView> _spawnedSlots = new List<ItemSlotView>();
 
-        private void Start()
+        private void Awake()
         {
-            // Get services in Start. The Services are registered in Awake (by GameInitializer),
-            // so they are guaranteed to exist now.
+            // Get services in Awake. Since this script might be on a disabled GameObject,
+            // Awake will run right before OnEnable the first time it is activated.
             _inventoryService = GameService.Get<Modules.Inventory.InventoryService>();
             _economyService = GameService.Get<Modules.Economy.EconomyService>();
-            
-            //Safety Check
-         if (_inventoryService == null || _economyService == null) return;
+        }
+
+        private void Start()
+        {
+            // Safety Check
+            if (_inventoryService == null || _economyService == null) return;
 
             // Setup Buttons
             if (_closeButton != null) _closeButton.onClick.AddListener(() => gameObject.SetActive(false));
@@ -145,6 +148,9 @@ namespace Modules.Inventory
 
         private void RedrawGrid()
         {
+            // Safety check: If services aren't loaded yet, don't try to draw.
+            if (_inventoryService == null) return;
+
             // Store a reference to what was selected before we rebuild the UI
             ItemDataSO previouslySelectedItemData = _selectedItem?.Data;
 
