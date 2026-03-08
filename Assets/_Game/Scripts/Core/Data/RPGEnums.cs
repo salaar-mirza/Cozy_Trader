@@ -13,6 +13,7 @@ namespace Core.Data
     public enum ItemRarity
     {
         Common,
+        Rare,
         Epic,
         Legendary
     }

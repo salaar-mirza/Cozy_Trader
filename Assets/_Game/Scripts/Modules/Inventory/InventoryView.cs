@@ -26,11 +26,19 @@ namespace Modules.Inventory
 
         [Header("Details Panel")]
         [SerializeField] private GameObject _detailsPanel;
+        [SerializeField] private Image _detailsBackground;
         [SerializeField] private Image _detailsIcon;
+        [SerializeField] private Button _detailsIconButton;
         [SerializeField] private TextMeshProUGUI _detailsName;
         [SerializeField] private TextMeshProUGUI _detailsDescription;
         [SerializeField] private TextMeshProUGUI _detailsStats;
         [SerializeField] private TextMeshProUGUI _detailsRarityText;
+        
+        [Header("Details Panel Visuals")]
+        [SerializeField] private Sprite _commonDetailSprite;
+        [SerializeField] private Sprite _rareDetailSprite;
+        [SerializeField] private Sprite _epicDetailSprite;
+        [SerializeField] private Sprite _legendaryDetailSprite;
 
         [Header("Action Panel")]
         [SerializeField] private Button _dropButton;
@@ -51,6 +59,7 @@ namespace Modules.Inventory
         private EconomyService _economyService;
         private InventoryItem _selectedItem;
         private int _currentActionQuantity;
+        private bool _isInspecting = false;
 
         // State tracking for filters
         private ItemCategory _currentFilterCategory = ItemCategory.None;
@@ -85,6 +94,8 @@ namespace Modules.Inventory
             if (_filterPotionsButton != null) _filterPotionsButton.onClick.AddListener(() => SetFilter(ItemCategory.Potion));
             if (_filterArmorButton != null) _filterArmorButton.onClick.AddListener(() => SetFilter(ItemCategory.Armor));
             if (_filterResourcesButton != null) _filterResourcesButton.onClick.AddListener(() => SetFilter(ItemCategory.Resource));
+            // Setup Inspect Mode
+            if (_detailsIconButton != null) _detailsIconButton.onClick.AddListener(ToggleInspectMode);
 
             // Initial Render
             RedrawGrid();
@@ -153,6 +164,7 @@ namespace Modules.Inventory
 
             // Store a reference to what was selected before we rebuild the UI
             ItemDataSO previouslySelectedItemData = _selectedItem?.Data;
+         
 
             // 1. Clear existing slots
             _spawnedSlots.Clear();
@@ -208,6 +220,8 @@ namespace Modules.Inventory
             bool isSameItem = _selectedItem == item;
             _selectedItem = item;
 
+           
+            
             // Update visual selection for all slots
             foreach (var slot in _spawnedSlots)
             {
@@ -220,28 +234,12 @@ namespace Modules.Inventory
 
             if (_detailsPanel != null)
             {
-                // Mode Logic: Bin vs Normal Inventory
-                if (_isAtShippingBin)
+                UpdateButtonVisibility();
+                  
+                if (_detailsBackground != null)
                 {
-                    // At Bin: Can only sell Resources. Cannot drop anything.
-                    if (_dropButton != null) _dropButton.gameObject.SetActive(false);
-                    
-                    bool isResource = item.Data.Category == ItemCategory.Resource;
-                    if (_sellButton != null) 
-                    {
-                        _sellButton.gameObject.SetActive(isResource);
-                        _sellButton.interactable = true;
-                    }
-                }
-                else
-                {
-                    // Normal: Can drop anything. Cannot sell.
-                    if (_sellButton != null) _sellButton.gameObject.SetActive(false);
-                    if (_dropButton != null) 
-                    {
-                        _dropButton.gameObject.SetActive(true);
-                        _dropButton.interactable = true;
-                    }
+                    // Set the background sprite based on the item's rarity
+                    _detailsBackground.sprite = GetRarityDetailSprite(item.Data.Rarity);
                 }
 
                 _detailsPanel.SetActive(true);
@@ -292,6 +290,78 @@ namespace Modules.Inventory
             // 3. Remove Item
             _inventoryService.TryRemoveItem(_selectedItem.Data, _currentActionQuantity);
         }
+        
+        private void ToggleInspectMode()
+        {
+            _isInspecting = !_isInspecting;
+ 
+            // Toggle visibility of details
+            if (_detailsDescription != null) _detailsDescription.gameObject.SetActive(!_isInspecting);
+            if (_detailsStats != null) _detailsStats.gameObject.SetActive(!_isInspecting);
+             
+            // Toggle Action Panel elements
+            if (_quantityText != null) _quantityText.transform.parent.gameObject.SetActive(!_isInspecting); // Assuming parent is Container_Quantity
+            if (_actionPreviewText != null) _actionPreviewText.gameObject.SetActive(!_isInspecting);
+
+            // Resize Icon (This depends on your layout, usually LayoutElement minHeight)
+            float targetSize = _isInspecting ? 500f : 200f;
+ 
+            if (_detailsIcon != null)
+            {
+                _detailsIcon.rectTransform.sizeDelta = new Vector2(targetSize, targetSize);
+            }
+ 
+            var layoutElement = _detailsIcon.GetComponentInParent<LayoutElement>();
+            if (layoutElement != null)
+            {
+                layoutElement.minHeight = targetSize;
+                layoutElement.preferredHeight = targetSize;
+                
+                layoutElement.minWidth = targetSize;
+                layoutElement.preferredWidth = targetSize;
+                
+                // Force layout rebuild to apply changes immediately
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_detailsPanel.GetComponent<RectTransform>());
+            }
+            UpdateButtonVisibility();
+        }
+        
+    
+ 
+    private void UpdateButtonVisibility()
+    {
+        if (_selectedItem == null) return;
+ 
+        // If inspecting, hide all action buttons
+        if (_isInspecting)
+        {
+            if (_dropButton != null) _dropButton.gameObject.SetActive(false);
+            if (_sellButton != null) _sellButton.gameObject.SetActive(false);
+            return;
+        }
+ 
+        // Otherwise, show based on context (Bin vs Inventory)
+        if (_isAtShippingBin)
+        {
+            if (_dropButton != null) _dropButton.gameObject.SetActive(false);
+            bool isResource = _selectedItem.Data.Category == ItemCategory.Resource;
+            if (_sellButton != null) 
+            {
+                _sellButton.gameObject.SetActive(isResource);
+                _sellButton.interactable = true;
+            }
+        }
+        else
+        {
+            if (_sellButton != null) _sellButton.gameObject.SetActive(false);
+            if (_dropButton != null) 
+            {
+                _dropButton.gameObject.SetActive(true);
+                _dropButton.interactable = true;
+            }
+        }
+    }
+        
 
         private void OnIncreaseQuantity()
         {
@@ -327,15 +397,16 @@ namespace Modules.Inventory
             // 3. Live Preview of the action's consequence
             if (_actionPreviewText != null)
             {
+                float totalWeight = _selectedItem.Data.Weight * _currentActionQuantity;
+
                 if (_isAtShippingBin && _selectedItem.Data.Category == ItemCategory.Resource)
                 {
                     int totalValue = _selectedItem.Data.SellPrice * _currentActionQuantity;
-                    _actionPreviewText.text = $"Sell {_currentActionQuantity}x? (+{totalValue} G)";
+                    _actionPreviewText.text = $"Sell {_currentActionQuantity}x {_selectedItem.Data.Name} (+{totalValue} G) (-{totalWeight:F1}kg)";
                 }
                 else
                 {
-                    float totalWeight = _selectedItem.Data.Weight * _currentActionQuantity;
-                    _actionPreviewText.text = $"Drop {_currentActionQuantity}x? (-{totalWeight:F1}kg)";
+                    _actionPreviewText.text = $"Drop {_currentActionQuantity}x {_selectedItem.Data.Name} (-{totalWeight:F1}kg)";
                 }
             }
         }
@@ -343,11 +414,22 @@ namespace Modules.Inventory
         private void ClearDetailsPanel()
         {
             _selectedItem = null;
+            
+            if (_isInspecting)
+            {
+                ToggleInspectMode();
+            }
+            
             if (_detailsPanel == null) return;
 
             // We keep the panel visible but clear its content to a default state.
             _detailsIcon.sprite = null;
             _detailsName.text = "Select an Item";
+            if (_detailsBackground != null)
+            {
+                // Revert to the default/common background when no item is selected
+                _detailsBackground.sprite = _commonDetailSprite;
+            }
             _detailsDescription.text = "";
             _detailsRarityText.text = "";
             _detailsStats.text = "";
@@ -359,6 +441,18 @@ namespace Modules.Inventory
             if (_quantityText != null) _quantityText.text = "";
             if (_actionPreviewText != null) _actionPreviewText.text = "";
         }
+        private Sprite GetRarityDetailSprite(ItemRarity rarity)
+        {
+            switch (rarity)
+            {
+                case ItemRarity.Common: return _commonDetailSprite;
+                case ItemRarity.Rare: return _rareDetailSprite;
+                case ItemRarity.Epic: return _epicDetailSprite;
+                case ItemRarity.Legendary: return _legendaryDetailSprite;
+                default: return _commonDetailSprite;
+            }
+        }
+        
         private void UpdateHUD(float current, float max)
         {
             if (_weightText != null)

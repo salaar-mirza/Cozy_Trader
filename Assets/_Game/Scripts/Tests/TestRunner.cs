@@ -7,6 +7,8 @@ using Core.Data;
 public class TestRunner : MonoBehaviour
 {
     public ItemDataSO TestItem;
+    public ItemDataSO TestItem2;
+    public ItemDataSO TestItem3;
 
     private void Awake()
     {
@@ -28,6 +30,28 @@ public class TestRunner : MonoBehaviour
         {
             Debug.Log($"Adding 5 {TestItem.Name}...");
             bool success = inventory.TryAddItem(TestItem, 5);
+            Debug.Log($"Item Added: {success}. Total Weight: {inventory.CurrentWeight}");
+        }
+        else
+        {
+            Debug.LogWarning("Assign a TestItem in the Inspector!");
+        }  
+        
+        if (TestItem2 != null)
+        {
+            Debug.Log($"Adding 5 {TestItem2.Name}...");
+            bool success = inventory.TryAddItem(TestItem2, 1);
+            Debug.Log($"Item Added: {success}. Total Weight: {inventory.CurrentWeight}");
+        }
+        else
+        {
+            Debug.LogWarning("Assign a TestItem in the Inspector!");
+        }  
+        
+        if (TestItem3 != null)
+        {
+            Debug.Log($"Adding 5 {TestItem3.Name}...");
+            bool success = inventory.TryAddItem(TestItem3, 1);
             Debug.Log($"Item Added: {success}. Total Weight: {inventory.CurrentWeight}");
         }
         else

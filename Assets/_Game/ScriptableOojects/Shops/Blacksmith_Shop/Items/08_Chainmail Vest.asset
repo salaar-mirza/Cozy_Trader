@@ -10,17 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c1c360b96bd74fa0a73216a74e478b65, type: 3}
-  m_Name: Wood
+  m_Name: 08_Chainmail Vest
   m_EditorClassIdentifier: 
-  ID: hgxklg
-  Name: Wood
-  Description: 
-  Icon: {fileID: 21300000, guid: e1b5b3524b11f5d48b00d30fc3874c66, type: 3}
-  Category: 5
-  Rarity: 0
-  Weight: 2
-  BasePrice: 50
+  ID: ARM_002
+  Name: Chainmail Vest
+  Description: 'Heavy rings of interlocked steel. Noisy when walking.
+
+'
+  Icon: {fileID: 21300000, guid: b7b04617865a29e4ab8b8df1307a0705, type: 3}
+  Category: 4
+  Rarity: 1
+  Weight: 5
+  BasePrice: 350
   PriceCurrency: 0
   SellPriceModifier: 0.25
-  IsStackable: 1
-  MaxStackSize: 99
+  IsStackable: 0
+  MaxStackSize: 1

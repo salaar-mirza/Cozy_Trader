@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1c360b96bd74fa0a73216a74e478b65, type: 3}
+  m_Name: 01_Old Hunter's Knife
+  m_EditorClassIdentifier: 
+  ID: WPN_001
+  Name: Old Hunter's Knife
+  Description: A rusted blade passed down through generations. Still sharp enough
+    to cut an apple.
+  Icon: {fileID: 21300000, guid: 5856162751c0d7e43a7fb469d90d2988, type: 3}
+  Category: 1
+  Rarity: 0
+  Weight: 0.5
+  BasePrice: 50
+  PriceCurrency: 0
+  SellPriceModifier: 0.25
+  IsStackable: 0
+  MaxStackSize: 1

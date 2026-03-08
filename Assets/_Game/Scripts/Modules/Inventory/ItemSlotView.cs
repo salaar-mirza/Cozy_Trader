@@ -27,6 +27,7 @@ namespace Modules.Inventory
 
         [Header("Rarity Visuals")]
         [SerializeField] private Sprite _commonSprite;
+        [SerializeField] private Sprite _rareSprite;
         [SerializeField] private Sprite _epicSprite;
         [SerializeField] private Sprite _legendarySprite;
 
@@ -74,6 +75,7 @@ namespace Modules.Inventory
             switch (rarity)
             {
                 case ItemRarity.Common: return _commonSprite;
+                case ItemRarity.Rare: return _rareSprite;
                 case ItemRarity.Epic: return _epicSprite;
                 case ItemRarity.Legendary: return _legendarySprite;
                 default: return _commonSprite;
