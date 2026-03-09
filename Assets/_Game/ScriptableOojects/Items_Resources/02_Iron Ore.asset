@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: 02_Iron Ore
   m_EditorClassIdentifier: 
   ID: RES_002
-  Name: Oak Log
-  Description: A sturdy log from the forest. Good for building or burning.
+  Name: Iron Ore
+  Description: Raw iron dug from the earth. Heavy and unrefined.
   Icon: {fileID: 21300000, guid: 0836e62ee4e8adc45ab4f553c26d4b19, type: 3}
   Category: 5
   Rarity: 0
