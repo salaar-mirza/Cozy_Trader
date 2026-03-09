@@ -13,6 +13,11 @@ MonoBehaviour:
   m_Name: Alchemist_Config
   m_EditorClassIdentifier: 
   shopName: 
-  shopCategory: 0
+  shopCategory: 2
   itemsForSale:
-  - {fileID: 11400000, guid: 1d453c4ce533ea5469e061c821637fb9, type: 2}
+  - {fileID: 11400000, guid: 314907a019a7e864e8c9b6e205246e7d, type: 2}
+  - {fileID: 11400000, guid: 7a0c80a92bf91dc4b8dbe3b3395c84d7, type: 2}
+  - {fileID: 11400000, guid: 3e9a9e953aac3f949adbb2140a324c5f, type: 2}
+  - {fileID: 11400000, guid: 698eb9fb1d5462541a47ae037a6f89ea, type: 2}
+  - {fileID: 11400000, guid: 7c26fc7b7e91bdd42b5102ab732c18fb, type: 2}
+  - {fileID: 11400000, guid: 4dd47cc813743b248a17c5e08fddca7e, type: 2}

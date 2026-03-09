@@ -15,4 +15,12 @@ MonoBehaviour:
   shopName: Toms Swords
   shopCategory: 1
   itemsForSale:
+  - {fileID: 11400000, guid: ff9e91b3ef43f5d40a7d1a0ddab4f6d7, type: 2}
+  - {fileID: 11400000, guid: 1d453c4ce533ea5469e061c821637fb9, type: 2}
   - {fileID: 11400000, guid: 462b682d89b101e4e8006b1564553b1e, type: 2}
+  - {fileID: 11400000, guid: 833ae630e83670d4ab7f8e7690738289, type: 2}
+  - {fileID: 11400000, guid: b67396ad9e4b20e42826cdc9f1b15db6, type: 2}
+  - {fileID: 11400000, guid: a8a956a91afe75a4aac64c2b485e52e3, type: 2}
+  - {fileID: 11400000, guid: 91ad30f1e63e36d47a211a79d2a0e096, type: 2}
+  - {fileID: 11400000, guid: 339095f0e768947478b1ce2a45816d8e, type: 2}
+  - {fileID: 11400000, guid: 9eb03fbfe9b23bc4ca2cee8598af3879, type: 2}

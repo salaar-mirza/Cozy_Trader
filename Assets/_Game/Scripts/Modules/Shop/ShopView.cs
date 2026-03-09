@@ -29,19 +29,29 @@ namespace Modules.Shop
         [SerializeField] private Button _filterAllButton;
         [SerializeField] private Button _filterWeaponsButton;
         [SerializeField] private Button _filterPotionsButton;
+        [SerializeField] private Button _filterScrollsButton;
         [SerializeField] private Button _filterArmorButton;
         [SerializeField] private Button _filterResourcesButton;
         
         [Header("Details Panel")]
         [SerializeField] private GameObject _detailsPanel;
+        [SerializeField] private Image _detailsBackground;
         [SerializeField] private Image _detailsIcon;
+        [SerializeField] private Button _detailsIconButton;
         [SerializeField] private TextMeshProUGUI _detailsName;
         [SerializeField] private TextMeshProUGUI _detailsDescription;
         [SerializeField] private TextMeshProUGUI _rarityText;
         [SerializeField] private TextMeshProUGUI _detailsStats; // Price & Weight
         
+        [Header("Details Panel Visuals")]
+        [SerializeField] private Sprite _commonDetailSprite;
+        [SerializeField] private Sprite _rareDetailSprite;
+        [SerializeField] private Sprite _epicDetailSprite;
+        [SerializeField] private Sprite _legendaryDetailSprite;
+
         [Header("Action Panel")]
         [SerializeField] private Button _buyButton;
+        [SerializeField] private GameObject _quantityContainer; // Parent of +, -, and count text
         [SerializeField] private Button _increaseQuantityButton;
         [SerializeField] private Button _decreaseQuantityButton;
         [SerializeField] private TextMeshProUGUI _quantityText;
@@ -59,6 +69,8 @@ namespace Modules.Shop
         private int _currentActionQuantity = 1;
         private bool _isShopTabActive = true;
         private ItemCategory _currentFilter = ItemCategory.None;
+        private bool _isInspecting = false;
+        private readonly List<ItemSlotView> _spawnedSlots = new List<ItemSlotView>();
 
         /*private void Awake()
         {
@@ -93,6 +105,7 @@ namespace Modules.Shop
             if (_filterAllButton != null) _filterAllButton.onClick.AddListener(() => SetFilter(ItemCategory.None));
             if (_filterWeaponsButton != null) _filterWeaponsButton.onClick.AddListener(() => SetFilter(ItemCategory.Weapon));
             if (_filterPotionsButton != null) _filterPotionsButton.onClick.AddListener(() => SetFilter(ItemCategory.Potion));
+            if (_filterScrollsButton != null) _filterScrollsButton.onClick.AddListener(() => SetFilter(ItemCategory.Scroll));
             if (_filterArmorButton != null) _filterArmorButton.onClick.AddListener(() => SetFilter(ItemCategory.Armor));
             if (_filterResourcesButton != null) _filterResourcesButton.onClick.AddListener(() => SetFilter(ItemCategory.Resource));
             
@@ -100,6 +113,8 @@ namespace Modules.Shop
             if (_increaseQuantityButton != null) _increaseQuantityButton.onClick.AddListener(OnIncreaseQuantity);
             if (_decreaseQuantityButton != null) _decreaseQuantityButton.onClick.AddListener(OnDecreaseQuantity);
             
+            if (_detailsIconButton != null) _detailsIconButton.onClick.AddListener(ToggleInspectMode);
+
             // Update HUD initially
             if (_inventoryService != null) UpdateHUD(_inventoryService.CurrentWeight, _inventoryService.MaxWeight);
             if (_economyService != null) UpdateGold(_economyService.GetAmount(CurrencyType.Gold));
@@ -152,7 +167,13 @@ namespace Modules.Shop
             // Logic
             RedrawGrid();
             
-            // Reset Details
+            // Reset inspect mode first, while the panel is still visible
+            if (_isInspecting)
+            {
+                ToggleInspectMode();
+            }
+            
+            // Then hide the panel and clear the selection
             if (_detailsPanel != null) _detailsPanel.SetActive(false);
             _selectedItem = null;
         }
@@ -197,14 +218,19 @@ namespace Modules.Shop
                 _filterWeaponsButton.gameObject.SetActive(HasCategory(ItemCategory.Weapon));
             if (_filterPotionsButton != null)
                 _filterPotionsButton.gameObject.SetActive(HasCategory(ItemCategory.Potion));
-            if (_filterArmorButton != null) _filterArmorButton.gameObject.SetActive(HasCategory(ItemCategory.Armor));
-            if (_filterResourcesButton != null)
+            if (_filterScrollsButton != null)
+                _filterScrollsButton.gameObject.SetActive(HasCategory(ItemCategory.Scroll));
+            if (_filterArmorButton != null) 
+                _filterArmorButton.gameObject.SetActive(HasCategory(ItemCategory.Armor));
+            if (_filterResourcesButton != null) 
                 _filterResourcesButton.gameObject.SetActive(HasCategory(ItemCategory.Resource));
+            
         }
 
         private void RedrawGrid()
         {
             // Clear
+            _spawnedSlots.Clear();
             foreach (Transform child in _gridContent) Destroy(child.gameObject);
 
             if (_isShopTabActive)
@@ -217,13 +243,17 @@ namespace Modules.Shop
                      
                     if (_currentFilter != ItemCategory.None) itemsToDisplay = itemsToDisplay.Where(i => i.Category == _currentFilter);
  
+                    // Sort by Rarity Descending (Legendary -> Common), then by Category
+                    itemsToDisplay = itemsToDisplay.OrderByDescending(i => i.Rarity).ThenBy(i => i.Category);
+
                     foreach (var itemData in itemsToDisplay)
                     {
                         // Create a temporary InventoryItem wrapper for the slot view
                         // In a real shop, stock might be limited, but here it's infinite.
                         var tempItem = new InventoryItem(itemData, 1); 
                         var slot = Instantiate(_slotPrefab, _gridContent);
-                        slot.Initialize(tempItem, (i) => OnItemSelected(i.Data));
+                        slot.Initialize(tempItem, (i) => OnItemSelected(i.Data)); // Pass ItemDataSO on click
+                        _spawnedSlots.Add(slot);
                     }
                 }
             }
@@ -236,10 +266,14 @@ namespace Modules.Shop
  
                     if (_currentFilter != ItemCategory.None) itemsToDisplay = itemsToDisplay.Where(i => i.Data.Category == _currentFilter);
  
+                    // Sort by Rarity Descending (Legendary -> Common), then by Category
+                    itemsToDisplay = itemsToDisplay.OrderByDescending(i => i.Data.Rarity).ThenBy(i => i.Data.Category);
+
                     foreach (var item in itemsToDisplay)
                     {
                         var slot = Instantiate(_slotPrefab, _gridContent);
-                        slot.Initialize(item, (i) => OnItemSelected(i.Data));
+                        slot.Initialize(item, (i) => OnItemSelected(i.Data)); // Pass ItemDataSO on click
+                        _spawnedSlots.Add(slot);
                     }
                 }
             }
@@ -247,8 +281,18 @@ namespace Modules.Shop
 
         private void OnItemSelected(ItemDataSO itemData)
         {
+            bool isSameItem = _selectedItem == itemData;
             _selectedItem = itemData;
             _currentActionQuantity = 1;
+
+            // Update visual selection for all slots
+            foreach (var slot in _spawnedSlots)
+            {
+                if (slot != null && slot.CurrentItem != null)
+                {
+                    slot.SetSelected(slot.CurrentItem.Data == itemData);
+                }
+            }
 
             if (_detailsPanel != null)
             {
@@ -256,21 +300,14 @@ namespace Modules.Shop
                 _detailsIcon.sprite = itemData.Icon;
                 _detailsName.text = itemData.Name;
                 _detailsDescription.text = itemData.Description;
+                if (_rarityText != null) _rarityText.text = itemData.Rarity.ToString();
                 
-                // Visibility Logic: Only show Action controls if in Shop Tab
-                bool showActions = _isShopTabActive;
-
-                if (_buyButton != null) 
+                if (_detailsBackground != null)
                 {
-                    _buyButton.gameObject.SetActive(showActions);
-                    _buyButton.interactable = showActions;
+                    _detailsBackground.sprite = GetRarityDetailSprite(itemData.Rarity);
                 }
 
-                if (_increaseQuantityButton != null) _increaseQuantityButton.gameObject.SetActive(showActions);
-                if (_decreaseQuantityButton != null) _decreaseQuantityButton.gameObject.SetActive(showActions);
-                if (_quantityText != null) _quantityText.gameObject.SetActive(showActions);
-                if (_totalCostText != null) _totalCostText.gameObject.SetActive(showActions);
-
+                UpdateButtonVisibility();
                 UpdateDetailsUI();
             }
         }
@@ -304,7 +341,25 @@ namespace Modules.Shop
             // Update the cost preview text if it exists
             if (_totalCostText != null)
             {
-                _totalCostText.text = $"Total: {totalCost} G";
+                if (_isShopTabActive)
+                {
+                    _totalCostText.text = $"Buy {_currentActionQuantity}x {_selectedItem.Name} (-{totalCost} G)";
+                }
+                else
+                {
+                    // In Inventory Tab: Show owned amount info instead of buy cost
+                    // We need to find out how many we own to show the total weight
+                    int ownedCount = 0;
+                    if (_inventoryService != null)
+                    {
+                        // Find the item in the inventory list
+                        var inventoryItem = _inventoryService.Items.FirstOrDefault(i => i.Data == _selectedItem);
+                        if (inventoryItem != null) ownedCount = inventoryItem.Quantity;
+                    }
+
+                    float totalOwnedWeight = _selectedItem.Weight * ownedCount;
+                    _totalCostText.text = $"Owned: {ownedCount}x (Weight: {totalOwnedWeight:F1} kg)";
+                }
             }
         }
 
@@ -324,6 +379,81 @@ namespace Modules.Shop
         {
             if (_goldText != null)
                 _goldText.text = $"{amount} G";
+        }
+
+        private void ToggleInspectMode()
+        {
+            _isInspecting = !_isInspecting;
+
+            // Toggle visibility of details
+            if (_detailsDescription != null) _detailsDescription.gameObject.SetActive(!_isInspecting);
+            if (_detailsStats != null) _detailsStats.gameObject.SetActive(!_isInspecting);
+            
+            // Toggle Action Panel elements
+            // We handle quantity container visibility in UpdateButtonVisibility now based on tab + inspect
+            if (_totalCostText != null) _totalCostText.gameObject.SetActive(!_isInspecting);
+
+            // Resize Icon
+            float targetSize = _isInspecting ? 500f : 200f;
+
+            if (_detailsIcon != null)
+            {
+                _detailsIcon.rectTransform.sizeDelta = new Vector2(targetSize, targetSize);
+            }
+
+            var layoutElement = _detailsIcon.GetComponentInParent<LayoutElement>();
+            if (layoutElement != null)
+            {
+                layoutElement.minHeight = targetSize;
+                layoutElement.preferredHeight = targetSize;
+                layoutElement.minWidth = targetSize;
+                layoutElement.preferredWidth = targetSize;
+                
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_detailsPanel.GetComponent<RectTransform>());
+            }
+            
+            UpdateButtonVisibility();
+        }
+
+        private void UpdateButtonVisibility()
+        {
+            if (_selectedItem == null) return;
+
+            // If inspecting, hide action buttons
+            if (_isInspecting)
+            {
+                if (_buyButton != null) _buyButton.gameObject.SetActive(false);
+                if (_quantityContainer != null) _quantityContainer.SetActive(false);
+                return;
+            }
+
+            // Otherwise, show based on Tab (Shop vs Inventory)
+            if (_isShopTabActive)
+            {
+                if (_buyButton != null) 
+                {
+                    _buyButton.gameObject.SetActive(true);
+                    _buyButton.interactable = true;
+                }
+                if (_quantityContainer != null) _quantityContainer.SetActive(true);
+            }
+            else
+            {
+                if (_buyButton != null) _buyButton.gameObject.SetActive(false);
+                if (_quantityContainer != null) _quantityContainer.SetActive(false);
+            }
+        }
+
+        private Sprite GetRarityDetailSprite(ItemRarity rarity)
+        {
+            switch (rarity)
+            {
+                case ItemRarity.Common: return _commonDetailSprite;
+                case ItemRarity.Rare: return _rareDetailSprite;
+                case ItemRarity.Epic: return _epicDetailSprite;
+                case ItemRarity.Legendary: return _legendaryDetailSprite;
+                default: return _commonDetailSprite;
+            }
         }
     }
 }

@@ -21,6 +21,7 @@ namespace Modules.Inventory
         [SerializeField] private Button _filterAllButton;
         [SerializeField] private Button _filterWeaponsButton;
         [SerializeField] private Button _filterPotionsButton;
+        [SerializeField] private Button _filterScrollsButton;
         [SerializeField] private Button _filterArmorButton;
         [SerializeField] private Button _filterResourcesButton;
 
@@ -92,6 +93,7 @@ namespace Modules.Inventory
             
             if (_filterWeaponsButton != null) _filterWeaponsButton.onClick.AddListener(() => SetFilter(ItemCategory.Weapon));
             if (_filterPotionsButton != null) _filterPotionsButton.onClick.AddListener(() => SetFilter(ItemCategory.Potion));
+            if (_filterScrollsButton != null) _filterScrollsButton.onClick.AddListener(() => SetFilter(ItemCategory.Scroll));
             if (_filterArmorButton != null) _filterArmorButton.onClick.AddListener(() => SetFilter(ItemCategory.Armor));
             if (_filterResourcesButton != null) _filterResourcesButton.onClick.AddListener(() => SetFilter(ItemCategory.Resource));
             // Setup Inspect Mode
@@ -104,7 +106,7 @@ namespace Modules.Inventory
             UpdateGold(_economyService.GetAmount(CurrencyType.Gold));
 
             // Hide details initially
-            //if (_detailsPanel != null) _detailsPanel.SetActive(false);
+            if (_detailsPanel != null) _detailsPanel.SetActive(false);
         }
 
         private void OnEnable()
