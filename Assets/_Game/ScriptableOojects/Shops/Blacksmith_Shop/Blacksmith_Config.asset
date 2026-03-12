@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Blacksmith_Config
   m_EditorClassIdentifier: 
   shopName: Toms Swords
+  ShopId: 1
   shopCategory: 1
   itemsForSale:
   - {fileID: 11400000, guid: ff9e91b3ef43f5d40a7d1a0ddab4f6d7, type: 2}

@@ -23,4 +23,11 @@ namespace Core.Data
         Gold,
         Gems
     }
+
+    public enum ShopID
+    {
+        None,
+        Blacksmith,
+        Alchemist
+    }
 }

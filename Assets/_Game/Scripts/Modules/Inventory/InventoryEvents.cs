@@ -18,4 +18,8 @@ namespace Modules.Inventory
     {
         // Empty struct, just a signal to refresh the UI
     }
+
+    public struct OpenShippingBinEvent : IGameEvent
+    {
+    }
 }

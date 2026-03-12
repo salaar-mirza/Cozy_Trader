@@ -8,6 +8,7 @@ using Core.Data;
 using System.Collections.Generic;
 using System.Linq;
 using Modules.Economy;
+using Modules.Player;
 
 namespace Modules.Shop
 {
@@ -65,6 +66,7 @@ namespace Modules.Shop
         private ShopController _controller;
         private InventoryService _inventoryService;
         private EconomyService _economyService;
+        private InputService _inputService;
         private ItemDataSO _selectedItem;
         private int _currentActionQuantity = 1;
         private bool _isShopTabActive = true;
@@ -72,30 +74,18 @@ namespace Modules.Shop
         private bool _isInspecting = false;
         private readonly List<ItemSlotView> _spawnedSlots = new List<ItemSlotView>();
 
-        /*private void Awake()
+        private void Awake()
         {
-            _controller = new ShopController();
-            if (_defaultShopConfig != null)
-            {
-                _controller.SetShop(_defaultShopConfig);
-            }
-        }*/
+            // Get dependencies in Awake so they are ready before OnEnable/Events fire
+            _controller = GameService.Get<ShopController>();
+            _inventoryService = GameService.Get<InventoryService>();
+            _economyService = GameService.Get<EconomyService>();
+            _inputService = GameService.Get<InputService>();
+        }
 
         private void Start()
         {
-            // 1. Initialize Controller (Logic)
-            _controller = new ShopController();
-            if (_defaultShopConfig != null)
-            {
-                _controller.SetShop(_defaultShopConfig);
-            }
- 
-            // 2. Get Services (Dependencies)
-            _inventoryService = GameService.Get<InventoryService>();
-            _economyService = GameService.Get<EconomyService>();
-            // 3. Safety Check
-            if (_inventoryService == null || _economyService == null) return;
-
+            
             // Setup Buttons
             if (_closeButton != null) _closeButton.onClick.AddListener(() => gameObject.SetActive(false));
             if (_tabShop != null) _tabShop.onClick.AddListener(() => SwitchTab(true));
@@ -126,14 +116,22 @@ namespace Modules.Shop
         {
             EventBus<WeightChangedEvent>.Subscribe(OnWeightChanged);
             EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
+            EventBus<OpenShopEvent>.Subscribe(OnShopOpen);
             EventBus<ItemBoughtEvent>.Subscribe(OnItemBought);
+            
+            // Freeze player movement when the shop is open
+            if (_inputService != null) _inputService.SetMovementEnabled(false);
         }
 
         private void OnDisable()
         {
             EventBus<WeightChangedEvent>.Unsubscribe(OnWeightChanged);
             EventBus<CurrencyChangedEvent>.Unsubscribe(OnCurrencyChanged);
+            EventBus<OpenShopEvent>.Unsubscribe(OnShopOpen);
             EventBus<ItemBoughtEvent>.Unsubscribe(OnItemBought);
+            
+            // Unfreeze player movement when the shop closes
+            if (_inputService != null) _inputService.SetMovementEnabled(true);
         }
 
         // --- Event Handlers ---
@@ -145,6 +143,14 @@ namespace Modules.Shop
             if (evt.Type == CurrencyType.Gold) UpdateGold(evt.NewAmount);
         }
 
+        private void OnShopOpen(OpenShopEvent evt)
+        {
+            _controller.LoadShop(evt.ShopID);
+            SwitchTab(true); // Ensure we always open to the shop tab
+            RedrawGrid();
+        }
+
+        
         private void OnItemBought(ItemBoughtEvent evt)
         {
             // Refresh the grid to reflect changes (e.g. if we add limited stock later)

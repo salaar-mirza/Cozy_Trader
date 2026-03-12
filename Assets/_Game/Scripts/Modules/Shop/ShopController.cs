@@ -1,30 +1,49 @@
+using System.Collections.Generic;
+using UnityEngine;
+using System.Linq;
 using Core.Services;
 using Core.Events;
 using Modules.Inventory;
 using Modules.Economy;
 using Core.Data;
-using UnityEngine;
 
 namespace Modules.Shop
 {
-    public class ShopController
+    public class ShopController : IService
     {
-        private readonly InventoryService _inventoryService;
+        private readonly List<ShopConfigSO> _allShops;
         private readonly EconomyService _economyService;
+        private readonly InventoryService _inventoryService;
         private ShopConfigSO _currentShop;
 
-        public ShopController()
+        public ShopController(List<ShopConfigSO> allShops, InventoryService inventory, EconomyService economy)
         {
-            _inventoryService = GameService.Get<InventoryService>();
-            _economyService = GameService.Get<EconomyService>();
+            _allShops = allShops;
+            _inventoryService = inventory;
+            _economyService = economy;
+            Initialize();
         }
 
-        public void SetShop(ShopConfigSO shop)
+        private void Initialize()
         {
-            _currentShop = shop;
+            // Any future setup logic goes here
         }
 
-        public ShopConfigSO GetCurrentShop() => _currentShop;
+        public void LoadShop(ShopID shopId)
+        {
+            var config = _allShops.FirstOrDefault(s => s.ShopId == shopId);
+            if (config != null)
+            {
+                _currentShop = config;
+            }
+        }
+
+        public ShopConfigSO GetCurrentShop() => _currentShop; // Keep for compatibility if needed
+        
+        // Helper properties for the View
+        public ShopID CurrentShopID => _currentShop != null ? _currentShop.ShopId : ShopID.None;
+        public List<ItemDataSO> GetShopItems() => _currentShop != null ? _currentShop.itemsForSale : new List<ItemDataSO>();
+        public string GetShopName() => _currentShop != null ? _currentShop.shopName : "Shop";
 
         public void TryBuyItem(ItemDataSO item, int quantity)
         {

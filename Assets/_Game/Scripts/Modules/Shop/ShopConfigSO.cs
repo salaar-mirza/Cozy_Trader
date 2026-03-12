@@ -17,6 +17,7 @@ namespace Modules.Shop
     {
         [Header("Shop Configuration")]
         public string shopName;
+        public ShopID ShopId;
         public ShopCategory shopCategory;
 
         [Header("Stock")]

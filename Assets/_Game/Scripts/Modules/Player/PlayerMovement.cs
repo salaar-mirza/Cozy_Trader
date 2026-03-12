@@ -1,4 +1,5 @@
 using UnityEngine;
+using Core.Services;
 
 namespace Modules.Player
 {
@@ -10,26 +11,22 @@ namespace Modules.Player
 
         private Rigidbody2D _rb;
         private Vector2 _movementInput;
-        private bool _canMove = true;
+        private InputService _inputService;
 
-        private void Awake()
+        private void Start()
         {
             _rb = GetComponent<Rigidbody2D>();
             _rb.gravityScale = 0f; // Top-down, no gravity
             _rb.freezeRotation = true; // Prevent spinning
+            _inputService = GameService.Get<InputService>();
         }
 
         private void Update()
         {
-            if (!_canMove)
+            if (_inputService != null)
             {
-                _movementInput = Vector2.zero;
-                return;
+                _movementInput = _inputService.MovementInput;
             }
-
-            float x = Input.GetAxisRaw("Horizontal");
-            float y = Input.GetAxisRaw("Vertical");
-            _movementInput = new Vector2(x, y).normalized;
         }
 
         private void FixedUpdate()
@@ -37,10 +34,7 @@ namespace Modules.Player
             _rb.velocity = _movementInput * _moveSpeed;
         }
 
-        public void SetMovementEnabled(bool isEnabled)
-        {
-            _canMove = isEnabled;
-            if (!isEnabled) _rb.velocity = Vector2.zero;
-        }
+        // Note: SetMovementEnabled logic is now handled inside InputService.
+        // InputService.MovementInput will return Vector2.zero if movement is disabled.
     }
 }

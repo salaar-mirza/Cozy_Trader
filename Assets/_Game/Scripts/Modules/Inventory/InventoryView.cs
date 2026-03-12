@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using Modules.Economy;
 using Core.Data;
 using System.Linq;
+using Modules.Player;
 
 namespace Modules.Inventory
 {
@@ -58,6 +59,7 @@ namespace Modules.Inventory
 
         private InventoryService _inventoryService;
         private EconomyService _economyService;
+        private InputService _inputService;
         private InventoryItem _selectedItem;
         private int _currentActionQuantity;
         private bool _isInspecting = false;
@@ -73,12 +75,17 @@ namespace Modules.Inventory
             // Awake will run right before OnEnable the first time it is activated.
             _inventoryService = GameService.Get<Modules.Inventory.InventoryService>();
             _economyService = GameService.Get<Modules.Economy.EconomyService>();
+            _inputService = GameService.Get<InputService>();
+        }
+
+        private void OnDestroy()
+        {
+            // Event subscriptions are now handled in OnEnable/OnDisable to avoid dangling references
+            // when the object is destroyed.
         }
 
         private void Start()
         {
-            // Safety Check
-            if (_inventoryService == null || _economyService == null) return;
 
             // Setup Buttons
             if (_closeButton != null) _closeButton.onClick.AddListener(() => gameObject.SetActive(false));
@@ -115,6 +122,7 @@ namespace Modules.Inventory
             EventBus<InventoryUpdatedEvent>.Subscribe(OnInventoryUpdated);
             EventBus<WeightChangedEvent>.Subscribe(OnWeightChanged);
             EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
+            EventBus<OpenShippingBinEvent>.Subscribe(OnShippingBinOpened);
             
             // Reset to "All" view when opening
             RedrawGrid();
@@ -123,6 +131,14 @@ namespace Modules.Inventory
             {
                 ClearDetailsPanel();
             }
+            
+            // Freeze Input via Service
+            if (_inputService != null) 
+                _inputService.SetMovementEnabled(false);
+            
+            // Refresh on Open (Fix for Stale Data)
+            if (_inventoryService != null) UpdateHUD(_inventoryService.CurrentWeight, _inventoryService.MaxWeight);
+            if (_economyService != null) UpdateGold(_economyService.GetAmount(CurrencyType.Gold));
         }
 
         private void OnDisable()
@@ -131,6 +147,14 @@ namespace Modules.Inventory
             EventBus<InventoryUpdatedEvent>.Unsubscribe(OnInventoryUpdated);
             EventBus<WeightChangedEvent>.Unsubscribe(OnWeightChanged);
             EventBus<CurrencyChangedEvent>.Unsubscribe(OnCurrencyChanged);
+            EventBus<OpenShippingBinEvent>.Unsubscribe(OnShippingBinOpened);
+            
+            // Reset Bin State on close
+            _isAtShippingBin = false;
+
+            // Unfreeze Input via Service
+            if (_inputService != null) 
+                _inputService.SetMovementEnabled(true);
         }
 
         // --- Event Handlers ---
@@ -141,6 +165,12 @@ namespace Modules.Inventory
             if(_inventoryService != null)  RedrawGrid();
         }
 
+        private void OnShippingBinOpened(OpenShippingBinEvent evt)
+        {
+            _isAtShippingBin = true;
+            // Refresh grid to update button visibility (Show Sell, Hide Drop)
+            RedrawGrid(); 
+        }
        
 
         private void OnWeightChanged(WeightChangedEvent evt) => UpdateHUD(evt.CurrentWeight, evt.MaxWeight);

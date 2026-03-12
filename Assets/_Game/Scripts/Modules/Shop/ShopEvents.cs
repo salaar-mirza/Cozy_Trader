@@ -1,5 +1,6 @@
 using Core.Events;
 using Modules.Inventory;
+using Core.Data;
 
 namespace Modules.Shop
 {
@@ -22,6 +23,16 @@ namespace Modules.Shop
         public TransactionFailedEvent(string reason)
         {
             Reason = reason;
+        }
+    }
+    
+    public struct OpenShopEvent : IGameEvent
+    {
+        public readonly ShopID ShopID;
+ 
+        public OpenShopEvent(ShopID shopID)
+        {
+            ShopID = shopID;
         }
     }
 }

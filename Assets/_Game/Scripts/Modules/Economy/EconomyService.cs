@@ -11,6 +11,11 @@ namespace Modules.Economy
 
         public EconomyService()
         {
+            Initialize();
+        }
+
+        private void Initialize()
+        {
             // Initialize default currencies
             _currencies[CurrencyType.Gold] = 0;
             _currencies[CurrencyType.Gems] = 0;

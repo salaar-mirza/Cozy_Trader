@@ -21,6 +21,11 @@ namespace Modules.Inventory
 
         public InventoryService()
         {
+            Initialize();
+        }
+
+        private void Initialize()
+        {
             // Subscribe to economy changes to update weight
             EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
         }

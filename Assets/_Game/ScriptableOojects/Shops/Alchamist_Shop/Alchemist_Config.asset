@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 550cbcbde9854446ae7af67cd211b244, type: 3}
   m_Name: Alchemist_Config
   m_EditorClassIdentifier: 
-  shopName: 
+  shopName: Barry's Potions
+  ShopId: 2
   shopCategory: 2
   itemsForSale:
   - {fileID: 11400000, guid: 314907a019a7e864e8c9b6e205246e7d, type: 2}
