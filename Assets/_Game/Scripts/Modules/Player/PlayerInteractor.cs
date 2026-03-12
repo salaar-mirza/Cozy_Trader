@@ -4,6 +4,7 @@ using Modules.Inventory;
 using Modules.World;
 using Core.Events;
 using Modules.Shop;
+using Core.Data;
 
 namespace Modules.Player
 {
@@ -11,10 +12,12 @@ namespace Modules.Player
     public class PlayerInteractor : MonoBehaviour
     {
         private InventoryService _inventoryService;
+        private AudioService _audioService;
 
         private void Start()
         {
             _inventoryService = GameService.Get<InventoryService>();
+            _audioService = GameService.Get<AudioService>();
         }
 
         private void OnTriggerEnter2D(Collider2D other)
@@ -32,10 +35,12 @@ namespace Modules.Player
             {
                 // If successfully added to inventory, tell the object it has been collected.
                 collectable.OnCollected();
+                _audioService.PlaySFX(SoundID.SFX_Item_Pickup);
             }
             else
             {
                 EventBus<TransactionFailedEvent>.Publish(new TransactionFailedEvent("Inventory Full! Cannot collect."));
+                _audioService.PlaySFX(SoundID.SFX_UI_Error);
             }
         }
     }

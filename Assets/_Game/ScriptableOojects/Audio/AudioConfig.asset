@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9a7204d22047364597099b2c6afaefc, type: 3}
+  m_Name: AudioConfig
+  m_EditorClassIdentifier: 
+  _audioList:
+  - ID: 2
+    Clip: {fileID: 8300000, guid: 213bcda9f10983243957747aa12fba21, type: 3}
+    Volume: 0.3
+    PitchRandomness: 0.5
+  - ID: 3
+    Clip: {fileID: 8300000, guid: ac721da88e8835145bb2a092f4297baf, type: 3}
+    Volume: 0.3
+    PitchRandomness: 0.5
+  - ID: 4
+    Clip: {fileID: 8300000, guid: 748de6365a4df7c4cbfc1cfb77603620, type: 3}
+    Volume: 0.3
+    PitchRandomness: 0.5
+  - ID: 5
+    Clip: {fileID: 8300000, guid: 56cdce0b9d3c9a24ea9725ad8b5a7861, type: 3}
+    Volume: 0.3
+    PitchRandomness: 0.5
+  - ID: 9
+    Clip: {fileID: 8300000, guid: f0266c76f605be943be7f2d67414cc73, type: 3}
+    Volume: 1
+    PitchRandomness: 0.5
+  - ID: 8
+    Clip: {fileID: 8300000, guid: 5e6852c210d7822479393d50bd61512e, type: 3}
+    Volume: 1
+    PitchRandomness: 0.5
+  - ID: 9
+    Clip: {fileID: 8300000, guid: 90aafc71d30257e4dade4293c0d6a296, type: 3}
+    Volume: 1
+    PitchRandomness: 0.5
+  - ID: 10
+    Clip: {fileID: 8300000, guid: e8a3e0db6bca310458453185e4a3c2db, type: 3}
+    Volume: 1
+    PitchRandomness: 0.5
+  - ID: 12
+    Clip: {fileID: 8300000, guid: 80d1e68e442a7b448bfc8359d1a2929d, type: 3}
+    Volume: 1
+    PitchRandomness: 0.5
+  - ID: 13
+    Clip: {fileID: 8300000, guid: ea56d48a1491a6446a43cee9cfa84591, type: 3}
+    Volume: 1
+    PitchRandomness: 0.5

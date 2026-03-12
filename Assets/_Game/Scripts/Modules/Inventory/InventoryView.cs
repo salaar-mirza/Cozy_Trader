@@ -60,6 +60,7 @@ namespace Modules.Inventory
         private InventoryService _inventoryService;
         private EconomyService _economyService;
         private InputService _inputService;
+        private AudioService _audioService;
         private InventoryItem _selectedItem;
         private int _currentActionQuantity;
         private bool _isInspecting = false;
@@ -76,6 +77,7 @@ namespace Modules.Inventory
             _inventoryService = GameService.Get<Modules.Inventory.InventoryService>();
             _economyService = GameService.Get<Modules.Economy.EconomyService>();
             _inputService = GameService.Get<InputService>();
+            _audioService = GameService.Get<AudioService>();
         }
 
         private void OnDestroy()
@@ -139,6 +141,7 @@ namespace Modules.Inventory
             // Refresh on Open (Fix for Stale Data)
             if (_inventoryService != null) UpdateHUD(_inventoryService.CurrentWeight, _inventoryService.MaxWeight);
             if (_economyService != null) UpdateGold(_economyService.GetAmount(CurrencyType.Gold));
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
         }
 
         private void OnDisable()
@@ -186,6 +189,7 @@ namespace Modules.Inventory
         {
             _currentFilterCategory = category;
             _currentSortByRarity = sortByRarity;
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
             RedrawGrid();
         }
 
@@ -252,7 +256,10 @@ namespace Modules.Inventory
             bool isSameItem = _selectedItem == item;
             _selectedItem = item;
 
-           
+            if (!isSameItem)
+            {
+                _audioService?.PlaySFX(SoundID.SFX_UI_Click);
+            }
             
             // Update visual selection for all slots
             foreach (var slot in _spawnedSlots)
@@ -307,6 +314,7 @@ namespace Modules.Inventory
             // Just perform the action. The OnInventoryUpdated event will trigger RedrawGrid,
             // which will then handle clearing the details panel if the item is gone.
             _inventoryService.TryRemoveItem(_selectedItem.Data, _currentActionQuantity);
+            _audioService?.PlaySFX(SoundID.SFX_UI_Success);
         }
 
         private void OnSellClicked()
@@ -321,6 +329,7 @@ namespace Modules.Inventory
 
             // 3. Remove Item
             _inventoryService.TryRemoveItem(_selectedItem.Data, _currentActionQuantity);
+            _audioService?.PlaySFX(SoundID.SFX_UI_Success);
         }
         
         private void ToggleInspectMode()
@@ -355,6 +364,7 @@ namespace Modules.Inventory
                 // Force layout rebuild to apply changes immediately
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_detailsPanel.GetComponent<RectTransform>());
             }
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
             UpdateButtonVisibility();
         }
         
@@ -401,6 +411,7 @@ namespace Modules.Inventory
             if (_currentActionQuantity < _selectedItem.Quantity)
             {
                 _currentActionQuantity++;
+                _audioService.PlaySFX(SoundID.SFX_UI_Click);
                 UpdateActionPanel();
             }
         }
@@ -411,6 +422,7 @@ namespace Modules.Inventory
             if (_currentActionQuantity > 1)
             {
                 _currentActionQuantity--;
+                _audioService.PlaySFX(SoundID.SFX_UI_Click);
                 UpdateActionPanel();
             }
         }

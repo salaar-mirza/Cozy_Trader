@@ -12,6 +12,7 @@ namespace Core
         [Header("Configuration")]
         [SerializeField] private ShopServiceConfig _shopConfig;
         [SerializeField] private InputService _inputService;
+        [SerializeField] private AudioService _audioService;
         [SerializeField] private ItemDataSO _startingSword;
         [SerializeField] private int _startingGold = 500;
 
@@ -28,6 +29,7 @@ namespace Core
             GameService.Register(inventoryService);
             GameService.Register(shopController);
             GameService.Register(_inputService);
+            GameService.Register(_audioService);
 
 
             Debug.Log("--- All Services Initialized ---");
@@ -39,6 +41,9 @@ namespace Core
             {
                 inventoryService.TryAddItem(_startingSword, 1);
             }
+            
+            // Start background music if desired
+            _audioService.PlayMusic(SoundID.BGM_Home);
         }
 
         private void OnDestroy()

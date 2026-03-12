@@ -45,9 +45,9 @@ namespace Modules.Shop
         public List<ItemDataSO> GetShopItems() => _currentShop != null ? _currentShop.itemsForSale : new List<ItemDataSO>();
         public string GetShopName() => _currentShop != null ? _currentShop.shopName : "Shop";
 
-        public void TryBuyItem(ItemDataSO item, int quantity)
+        public bool TryBuyItem(ItemDataSO item, int quantity)
         {
-            if (item == null || quantity <= 0) return;
+            if (item == null || quantity <= 0) return false;
 
             // 1. Calculate Costs
             int totalCost = item.BasePrice * quantity;
@@ -61,7 +61,7 @@ namespace Modules.Shop
                 EventBus<TransactionFailedEvent>.Publish(new TransactionFailedEvent(
                     $"Not enough Gold! You need {missingGold} more G."
                 ));
-                return;
+                return false;
             }
 
             // 3. Check Inventory (Weight)
@@ -75,7 +75,7 @@ namespace Modules.Shop
                 EventBus<TransactionFailedEvent>.Publish(new TransactionFailedEvent(
                     $"Inventory Full! You are over capacity by {excessWeight:F1} kg."
                 ));
-                return;
+                return false;
             }
 
             // 4. Execute Transaction
@@ -87,6 +87,8 @@ namespace Modules.Shop
 
             // Notify UI
             EventBus<ItemBoughtEvent>.Publish(new ItemBoughtEvent(item, quantity));
+            return true;
+        
         }
     }
 }

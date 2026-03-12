@@ -1,4 +1,5 @@
 using UnityEngine;
+using Core.Data;
 
 namespace Modules.World
 {
@@ -6,6 +7,9 @@ namespace Modules.World
     {
         [Tooltip("The Orthographic Size for the camera in this zone. Default is 5.4 for 1080p at 100 PPU.")]
         public float CameraSize = 5.4f; 
+        
+        [Tooltip("The background music to play when entering this zone.")]
+        public SoundID BackgroundMusicID = SoundID.None;
 
         private void OnDrawGizmos()
         {

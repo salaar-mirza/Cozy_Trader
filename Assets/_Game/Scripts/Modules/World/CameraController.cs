@@ -1,4 +1,6 @@
 using UnityEngine;
+using Core.Services;
+using Core.Data;
 
 namespace Modules.World
 {
@@ -6,10 +8,17 @@ namespace Modules.World
     public class CameraController : MonoBehaviour
     {
         private Camera _cam;
+        private AudioService _audioService;
 
         private void Awake()
         {
             _cam = GetComponent<Camera>();
+        }
+
+        private void Start()
+        {
+            // Get the AudioService when the game starts
+            _audioService = GameService.Get<AudioService>();
         }
 
         public void TransitionToZone(CameraZone zone)
@@ -23,6 +32,12 @@ namespace Modules.World
 
             // 2. Adjust Size (Allows zooming in for small rooms like houses)
             _cam.orthographicSize = zone.CameraSize;
+             
+            // 3. Play Music for the new zone
+            if (_audioService != null && zone.BackgroundMusicID != SoundID.None)
+            {
+                _audioService.PlayMusic(zone.BackgroundMusicID);
+            }
         }
     }
 }

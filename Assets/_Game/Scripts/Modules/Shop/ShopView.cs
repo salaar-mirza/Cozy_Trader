@@ -7,6 +7,7 @@ using Modules.Inventory;
 using Core.Data;
 using System.Collections.Generic;
 using System.Linq;
+using Modules.Audio;
 using Modules.Economy;
 using Modules.Player;
 
@@ -67,6 +68,7 @@ namespace Modules.Shop
         private InventoryService _inventoryService;
         private EconomyService _economyService;
         private InputService _inputService;
+        private AudioService _audioService;
         private ItemDataSO _selectedItem;
         private int _currentActionQuantity = 1;
         private bool _isShopTabActive = true;
@@ -81,6 +83,7 @@ namespace Modules.Shop
             _inventoryService = GameService.Get<InventoryService>();
             _economyService = GameService.Get<EconomyService>();
             _inputService = GameService.Get<InputService>();
+            _audioService = GameService.Get<AudioService>();
         }
 
         private void Start()
@@ -148,6 +151,8 @@ namespace Modules.Shop
             _controller.LoadShop(evt.ShopID);
             SwitchTab(true); // Ensure we always open to the shop tab
             RedrawGrid();
+            
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
         }
 
         
@@ -162,6 +167,8 @@ namespace Modules.Shop
         private void SwitchTab(bool isShop)
         {
             _isShopTabActive = isShop;
+            
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
 
             // Visuals
             UpdateTabVisuals(_tabShop, isShop);
@@ -200,6 +207,7 @@ namespace Modules.Shop
         private void SetFilter(ItemCategory category)
         {
             _currentFilter = category;
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
             RedrawGrid();
         }
 
@@ -290,6 +298,8 @@ namespace Modules.Shop
             bool isSameItem = _selectedItem == itemData;
             _selectedItem = itemData;
             _currentActionQuantity = 1;
+            
+            if(!isSameItem) _audioService?.PlaySFX(SoundID.SFX_UI_Click);
 
             // Update visual selection for all slots
             foreach (var slot in _spawnedSlots)
@@ -321,12 +331,14 @@ namespace Modules.Shop
         private void OnIncreaseQuantity()
         {
             _currentActionQuantity++;
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
             UpdateDetailsUI();
         }
 
         private void OnDecreaseQuantity()
         {
             if (_currentActionQuantity > 1) _currentActionQuantity--;
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
             UpdateDetailsUI();
         }
 
@@ -372,7 +384,16 @@ namespace Modules.Shop
         private void OnBuyClicked()
         {
             if (_selectedItem == null) return;
-            _controller.TryBuyItem(_selectedItem, _currentActionQuantity);
+            
+            bool success = _controller.TryBuyItem(_selectedItem, _currentActionQuantity);
+            if (success)
+            {
+                _audioService?.PlaySFX(SoundID.SFX_UI_Success);
+            }
+            else
+            {
+                _audioService?.PlaySFX(SoundID.SFX_UI_Error);
+            }
         }
 
         private void UpdateHUD(float current, float max)
@@ -390,6 +411,8 @@ namespace Modules.Shop
         private void ToggleInspectMode()
         {
             _isInspecting = !_isInspecting;
+            
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
 
             // Toggle visibility of details
             if (_detailsDescription != null) _detailsDescription.gameObject.SetActive(!_isInspecting);
