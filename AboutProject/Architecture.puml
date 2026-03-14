@@ -1,0 +1,254 @@
+@startuml
+title **Modular Event-Driven Architecture: Shop & Inventory System**
+
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam classFontSize 12
+skinparam noteBackgroundColor #FFFDE7
+skinparam noteBorderColor #F9A825
+hide empty members
+
+' ===============================================================
+' === LEGEND
+' ===============================================================
+legend top left
+| Symbol | Relationship       |
+| ..>    | Dependency (Uses)  |
+| --o    | Composition (Owns) |
+| --|>   | Implements         |
+end legend
+
+' ===============================================================
+' === [CENTER] CORE SYSTEMS
+' ===============================================================
+
+interface IGameEvent <<marker>>
+
+class EventBus<T extends IGameEvent> <<static>> {
+  + {static} Publish(T event)
+  + {static} Subscribe(Action<T> handler)
+  + {static} Unsubscribe(Action<T> handler)
+}
+
+class GameService <<static>> {
+  + {static} Register<T>(T service)
+  + {static} Get<T>() : T
+}
+
+class GameInitializer <<MonoBehaviour>> {
+  + Awake()
+}
+
+note right of GameInitializer
+  The "Conductor".
+  Creates & registers
+  all services on startup.
+end note
+
+note bottom of EventBus
+  Generic Message Bus.
+  Fully decouples
+  all systems.
+end note
+
+note bottom of GameService
+  Service Locator.
+  Global access hub
+  for all services.
+end note
+
+' ===============================================================
+' === [NORTH] INVENTORY QUADRANT
+' ===============================================================
+
+class ItemDataSO <<ScriptableObject>> {
+  + Name: string
+  + Rarity: ItemRarity
+  + Weight: float
+  + BasePrice: int
+}
+
+class InventoryService <<Service>> {
+  + Items: List<InventoryItem>
+  + CurrentWeight: float
+  + TryAddItem(ItemDataSO, int): bool
+  + TryRemoveItem(ItemDataSO, int): bool
+}
+
+class InventoryView <<MonoBehaviour>> {
+  + OnItemSelected(InventoryItem)
+  + RedrawGrid()
+}
+
+class InventoryUpdatedEvent <<IGameEvent>> {
+  + Items: List<InventoryItem>
+}
+
+' ===============================================================
+' === [SOUTH] COMMERCE QUADRANT
+' ===============================================================
+
+class ShopConfigSO <<ScriptableObject>> {
+  + shopName: string
+  + ShopId: ShopID
+  + itemsForSale: List<ItemDataSO>
+}
+
+class EconomyService <<Service>> {
+  + GetAmount(CurrencyType): int
+  + TrySpendCurrency(CurrencyType, int): bool
+}
+
+class ShopController <<Service>> {
+  + LoadShop(ShopID)
+  + TryBuyItem(ItemDataSO, int): bool
+}
+
+class ShopView <<MonoBehaviour>> {
+  + OnItemSelected(ItemDataSO)
+  + RedrawGrid()
+}
+
+class OpenShopEvent <<IGameEvent>> {
+  + ShopId: ShopID
+}
+
+class CurrencyChangedEvent <<IGameEvent>> {
+  + NewAmount: int
+  + Type: CurrencyType
+}
+
+' ===============================================================
+' === [WEST] INPUT & PLAYER QUADRANT
+' ===============================================================
+
+class InputService <<MonoBehaviour Service>> {
+  + MovementInput: Vector2
+  + OnToggleInventory: event
+  + SetMovementEnabled(bool)
+}
+
+class PlayerMovement <<MonoBehaviour>> {
+  + FixedUpdate()
+}
+
+class PlayerInteractor <<MonoBehaviour>> {
+  + OnTriggerEnter2D()
+}
+
+' ===============================================================
+' === [EAST] WORLD & AUDIO QUADRANT
+' ===============================================================
+
+class AudioConfigSO <<ScriptableObject>> {
+  + _audioList: List<AudioData>
+}
+
+class AudioService <<MonoBehaviour Service>> {
+  + PlayMusic(SoundID)
+  + PlaySFX(SoundID)
+}
+
+class ShopTrigger <<MonoBehaviour>> {
+  + OnTriggerEnter2D()
+}
+
+class ResourceSpawner <<MonoBehaviour>> {
+  - SpawnResource()
+}
+
+class CollectableResource <<MonoBehaviour>> {
+  + OnCollect()
+}
+
+class ShowNotificationEvent <<IGameEvent>> {
+  + Message: string
+}
+
+' ===============================================================
+' === INTERFACE IMPLEMENTATIONS
+' ===============================================================
+InventoryService ..|> IService
+EconomyService ..|> IService
+ShopController ..|> IService
+InputService ..|> IService
+AudioService ..|> IService
+
+InventoryUpdatedEvent ..|> IGameEvent
+CurrencyChangedEvent ..|> IGameEvent
+OpenShopEvent ..|> IGameEvent
+ShowNotificationEvent ..|> IGameEvent
+
+interface IService <<marker>>
+
+' ===============================================================
+' === LAYOUT: FORCE ORBITAL CROSS TOPOLOGY
+' ===============================================================
+
+' -- Center cluster --
+GameInitializer -[hidden]right- GameService
+GameService -[hidden]right- EventBus
+
+' -- North anchor --
+ItemDataSO -[hidden]down- GameInitializer
+InventoryService -[hidden]down- GameService
+InventoryView -[hidden]down- InventoryService
+InventoryUpdatedEvent -[hidden]down- InventoryView
+
+' -- South anchor --
+GameInitializer -[hidden]down- ShopConfigSO
+GameService -[hidden]down- EconomyService
+EconomyService -[hidden]down- ShopController
+ShopView -[hidden]down- ShopController
+OpenShopEvent -[hidden]right- CurrencyChangedEvent
+
+' -- West anchor --
+InputService -[hidden]right- GameInitializer
+PlayerMovement -[hidden]right- InputService
+PlayerInteractor -[hidden]down- PlayerMovement
+
+' -- East anchor --
+EventBus -[hidden]right- AudioService
+AudioService -[hidden]right- ShopTrigger
+ResourceSpawner -[hidden]down- ShopTrigger
+AudioConfigSO -[hidden]down- AudioService
+
+' ===============================================================
+' === RELATIONSHIPS
+' ===============================================================
+
+' --- GameInitializer creates & registers services (Composition) ---
+GameInitializer --o InventoryService
+GameInitializer --o EconomyService
+GameInitializer --o ShopController
+GameInitializer ..> GameService : registers
+GameInitializer ..> AudioService : uses
+GameInitializer ..> InputService : uses
+
+' --- North: Inventory ---
+InventoryService ..> ItemDataSO : uses
+InventoryService ..> EventBus : publishes\nInventoryUpdatedEvent
+InventoryView ..> GameService : gets services
+InventoryView ..> InventoryService : uses
+
+' --- South: Commerce ---
+ShopController ..> InventoryService : uses
+ShopController ..> EconomyService : uses
+ShopController ..> ShopConfigSO : uses
+ShopController ..> EventBus : publishes\nItemBoughtEvent
+EconomyService ..> EventBus : publishes\nCurrencyChangedEvent
+ShopView ..> GameService : gets services
+ShopView ..> ShopController : uses
+
+' --- West: Input & Player ---
+PlayerMovement ..> InputService : uses
+PlayerInteractor ..> InventoryService : uses
+PlayerInteractor ..> AudioService : uses
+PlayerInteractor ..> EventBus : publishes\nShowNotificationEvent
+
+' --- East: World & Audio ---
+AudioService ..> AudioConfigSO : uses
+ShopTrigger ..> EventBus : publishes\nOpenShopEvent
+ResourceSpawner --o CollectableResource : creates
+ResourceSpawner ..> ItemDataSO : uses
+@enduml
