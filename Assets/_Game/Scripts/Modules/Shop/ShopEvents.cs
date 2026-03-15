@@ -4,6 +4,7 @@ using Core.Data;
 
 namespace Modules.Shop
 {
+    // --- Event Structs ---
     public struct ItemBoughtEvent : IGameEvent
     {
         public readonly ItemDataSO Item;

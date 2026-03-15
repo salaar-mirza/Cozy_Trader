@@ -10,8 +10,10 @@ namespace Core.Events
     /// </summary>
     public static class EventBus<T> where T : IGameEvent
     {
+        // --- Private Fields ---
         private static readonly HashSet<Action<T>> _bindings = new HashSet<Action<T>>();
 
+        // --- Public Methods ---
         public static void Subscribe(Action<T> binding)
         {
             _bindings.Add(binding);
@@ -33,17 +35,6 @@ namespace Core.Events
         public static void Clear()
         {
             _bindings.Clear();
-        }
-    }
-
-    // Helper class to clear all buses (useful for scene transitions or game reset)
-    public static class EventBusUtil
-    {
-        public static void ClearAll()
-        {
-            // In a more complex reflection-based system, we would clear all generic types.
-            // For now, we rely on individual systems to Unsubscribe in OnDisable/Dispose.
-            // This is a placeholder for future cleanup logic if needed.
         }
     }
 }

@@ -15,6 +15,7 @@ namespace Modules.Shop
 {
     public class ShopView : MonoBehaviour
     {
+        // --- Serialized Fields ---
         [Header("Configuration")]
         [SerializeField] private ShopConfigSO _defaultShopConfig; // For testing
 
@@ -64,6 +65,7 @@ namespace Modules.Shop
         [SerializeField] private TextMeshProUGUI _weightText;
         [SerializeField] private TextMeshProUGUI _goldText;
 
+        // --- Private Fields ---
         private ShopController _controller;
         private InventoryService _inventoryService;
         private EconomyService _economyService;
@@ -76,6 +78,7 @@ namespace Modules.Shop
         private bool _isInspecting = false;
         private readonly List<ItemSlotView> _spawnedSlots = new List<ItemSlotView>();
 
+        // --- Unity Lifecycle ---
         private void Awake()
         {
             // Get dependencies in Awake so they are ready before OnEnable/Events fire
@@ -137,33 +140,7 @@ namespace Modules.Shop
             if (_inputService != null) _inputService.SetMovementEnabled(true);
         }
 
-        // --- Event Handlers ---
-
-        private void OnWeightChanged(WeightChangedEvent evt) => UpdateHUD(evt.CurrentWeight, evt.MaxWeight);
-
-        private void OnCurrencyChanged(CurrencyChangedEvent evt)
-        {
-            if (evt.Type == CurrencyType.Gold) UpdateGold(evt.NewAmount);
-        }
-
-        private void OnShopOpen(OpenShopEvent evt)
-        {
-            _controller.LoadShop(evt.ShopID);
-            SwitchTab(true); // Ensure we always open to the shop tab
-            RedrawGrid();
-            
-            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
-        }
-
-        
-        private void OnItemBought(ItemBoughtEvent evt)
-        {
-            // Refresh the grid to reflect changes (e.g. if we add limited stock later)
-            RedrawGrid();
-        }
-
-        // --- Logic ---
-
+        // --- UI Event Handlers (Buttons) ---
         private void SwitchTab(bool isShop)
         {
             _isShopTabActive = isShop;
@@ -191,19 +168,6 @@ namespace Modules.Shop
             _selectedItem = null;
         }
         
-        private void UpdateTabVisuals(Button tabButton, bool isActive)
-        {
-            if (tabButton != null)
-            {
-                // Scale: Active is slightly bigger (1.1x)
-                tabButton.transform.localScale = isActive ? new Vector3(1.1f, 1.1f, 1f) : Vector3.one;
-
-                // Color: Active is White (Normal), Inactive is Gray (Dimmed)
-                var img = tabButton.GetComponent<Image>();
-                if (img != null) img.color = isActive ? Color.white : Color.gray;
-            }
-        }
-
         private void SetFilter(ItemCategory category)
         {
             _currentFilter = category;
@@ -211,41 +175,79 @@ namespace Modules.Shop
             RedrawGrid();
         }
 
-        private void UpdateFilterButtons()
+        private void OnIncreaseQuantity()
         {
-            // If in Inventory, show all. If in Shop, show only what's available.
-            bool showAll = !_isShopTabActive;
-
-            // Helper to check if a category exists in the current shop
-            bool HasCategory(ItemCategory cat)
-            {
-                if (showAll) return true;
-                var shop = _controller.GetCurrentShop();
-                return shop != null && shop.itemsForSale.Any(i => i.Category == cat);
-            }
-
-            // Always show "All" button
-            if (_filterAllButton != null) _filterAllButton.gameObject.SetActive(true);
-
-            // Conditionally show others
-            if (_filterWeaponsButton != null)
-                _filterWeaponsButton.gameObject.SetActive(HasCategory(ItemCategory.Weapon));
-            if (_filterPotionsButton != null)
-                _filterPotionsButton.gameObject.SetActive(HasCategory(ItemCategory.Potion));
-            if (_filterScrollsButton != null)
-                _filterScrollsButton.gameObject.SetActive(HasCategory(ItemCategory.Scroll));
-            if (_filterArmorButton != null) 
-                _filterArmorButton.gameObject.SetActive(HasCategory(ItemCategory.Armor));
-            if (_filterResourcesButton != null) 
-                _filterResourcesButton.gameObject.SetActive(HasCategory(ItemCategory.Resource));
-            
+            _currentActionQuantity++;
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
+            UpdateDetailsUI();
         }
 
+        private void OnDecreaseQuantity()
+        {
+            if (_currentActionQuantity > 1) _currentActionQuantity--;
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
+            UpdateDetailsUI();
+        }
+
+        private void OnBuyClicked()
+        {
+            if (_selectedItem == null) return;
+            
+            bool success = _controller.TryBuyItem(_selectedItem, _currentActionQuantity);
+            if (success)
+            {
+                _audioService?.PlaySFX(SoundID.SFX_UI_Success);
+            }
+            else
+            {
+                _audioService?.PlaySFX(SoundID.SFX_UI_Error);
+            }
+        }
+
+        private void ToggleInspectMode()
+        {
+            _isInspecting = !_isInspecting;
+            
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
+
+            // Toggle visibility of details
+            if (_detailsDescription != null) _detailsDescription.gameObject.SetActive(!_isInspecting);
+            if (_detailsStats != null) _detailsStats.gameObject.SetActive(!_isInspecting);
+            
+            // Toggle Action Panel elements
+            if (_totalCostText != null) _totalCostText.gameObject.SetActive(!_isInspecting);
+
+            // Resize Icon
+            float targetSize = _isInspecting ? 500f : 200f;
+
+            if (_detailsIcon != null)
+            {
+                _detailsIcon.rectTransform.sizeDelta = new Vector2(targetSize, targetSize);
+            }
+
+            var layoutElement = _detailsIcon.GetComponentInParent<LayoutElement>();
+            if (layoutElement != null)
+            {
+                layoutElement.minHeight = targetSize;
+                layoutElement.preferredHeight = targetSize;
+                layoutElement.minWidth = targetSize;
+                layoutElement.preferredWidth = targetSize;
+                
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_detailsPanel.GetComponent<RectTransform>());
+            }
+            
+            UpdateButtonVisibility();
+        }
+
+        // --- Core UI Logic ---
         private void RedrawGrid()
         {
-            // Clear
-            _spawnedSlots.Clear();
-            foreach (Transform child in _gridContent) Destroy(child.gameObject);
+            // 1. Hide existing slots instead of destroying them to save GC allocations
+            foreach (var slot in _spawnedSlots)
+            {
+                slot.gameObject.SetActive(false);
+            }
+            int activeSlotIndex = 0;
 
             if (_isShopTabActive)
             {
@@ -265,9 +267,19 @@ namespace Modules.Shop
                         // Create a temporary InventoryItem wrapper for the slot view
                         // In a real shop, stock might be limited, but here it's infinite.
                         var tempItem = new InventoryItem(itemData, 1); 
-                        var slot = Instantiate(_slotPrefab, _gridContent);
-                        slot.Initialize(tempItem, (i) => OnItemSelected(i.Data)); // Pass ItemDataSO on click
-                        _spawnedSlots.Add(slot);
+                        if (activeSlotIndex < _spawnedSlots.Count)
+                        {
+                            var slot = _spawnedSlots[activeSlotIndex];
+                            slot.gameObject.SetActive(true);
+                            slot.Initialize(tempItem, (i) => OnItemSelected(i.Data));
+                        }
+                        else
+                        {
+                            var slot = Instantiate(_slotPrefab, _gridContent);
+                            slot.Initialize(tempItem, (i) => OnItemSelected(i.Data)); // Pass ItemDataSO on click
+                            _spawnedSlots.Add(slot);
+                        }
+                        activeSlotIndex++;
                     }
                 }
             }
@@ -285,9 +297,19 @@ namespace Modules.Shop
 
                     foreach (var item in itemsToDisplay)
                     {
-                        var slot = Instantiate(_slotPrefab, _gridContent);
-                        slot.Initialize(item, (i) => OnItemSelected(i.Data)); // Pass ItemDataSO on click
-                        _spawnedSlots.Add(slot);
+                        if (activeSlotIndex < _spawnedSlots.Count)
+                        {
+                            var slot = _spawnedSlots[activeSlotIndex];
+                            slot.gameObject.SetActive(true);
+                            slot.Initialize(item, (i) => OnItemSelected(i.Data));
+                        }
+                        else
+                        {
+                            var slot = Instantiate(_slotPrefab, _gridContent);
+                            slot.Initialize(item, (i) => OnItemSelected(i.Data)); // Pass ItemDataSO on click
+                            _spawnedSlots.Add(slot);
+                        }
+                        activeSlotIndex++;
                     }
                 }
             }
@@ -326,20 +348,6 @@ namespace Modules.Shop
                 UpdateButtonVisibility();
                 UpdateDetailsUI();
             }
-        }
-
-        private void OnIncreaseQuantity()
-        {
-            _currentActionQuantity++;
-            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
-            UpdateDetailsUI();
-        }
-
-        private void OnDecreaseQuantity()
-        {
-            if (_currentActionQuantity > 1) _currentActionQuantity--;
-            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
-            UpdateDetailsUI();
         }
 
         private void UpdateDetailsUI()
@@ -381,69 +389,6 @@ namespace Modules.Shop
             }
         }
 
-        private void OnBuyClicked()
-        {
-            if (_selectedItem == null) return;
-            
-            bool success = _controller.TryBuyItem(_selectedItem, _currentActionQuantity);
-            if (success)
-            {
-                _audioService?.PlaySFX(SoundID.SFX_UI_Success);
-            }
-            else
-            {
-                _audioService?.PlaySFX(SoundID.SFX_UI_Error);
-            }
-        }
-
-        private void UpdateHUD(float current, float max)
-        {
-            if (_weightText != null)
-                _weightText.text = $"{current:F1} / {max:F1} kg";
-        }
-
-        private void UpdateGold(int amount)
-        {
-            if (_goldText != null)
-                _goldText.text = $"{amount} G";
-        }
-
-        private void ToggleInspectMode()
-        {
-            _isInspecting = !_isInspecting;
-            
-            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
-
-            // Toggle visibility of details
-            if (_detailsDescription != null) _detailsDescription.gameObject.SetActive(!_isInspecting);
-            if (_detailsStats != null) _detailsStats.gameObject.SetActive(!_isInspecting);
-            
-            // Toggle Action Panel elements
-            // We handle quantity container visibility in UpdateButtonVisibility now based on tab + inspect
-            if (_totalCostText != null) _totalCostText.gameObject.SetActive(!_isInspecting);
-
-            // Resize Icon
-            float targetSize = _isInspecting ? 500f : 200f;
-
-            if (_detailsIcon != null)
-            {
-                _detailsIcon.rectTransform.sizeDelta = new Vector2(targetSize, targetSize);
-            }
-
-            var layoutElement = _detailsIcon.GetComponentInParent<LayoutElement>();
-            if (layoutElement != null)
-            {
-                layoutElement.minHeight = targetSize;
-                layoutElement.preferredHeight = targetSize;
-                layoutElement.minWidth = targetSize;
-                layoutElement.preferredWidth = targetSize;
-                
-                LayoutRebuilder.ForceRebuildLayoutImmediate(_detailsPanel.GetComponent<RectTransform>());
-            }
-            
-            UpdateButtonVisibility();
-        }
-
         private void UpdateButtonVisibility()
         {
             if (_selectedItem == null) return;
@@ -473,6 +418,46 @@ namespace Modules.Shop
             }
         }
 
+        private void UpdateTabVisuals(Button tabButton, bool isActive)
+        {
+            if (tabButton != null)
+            {
+                tabButton.transform.localScale = isActive ? new Vector3(1.1f, 1.1f, 1f) : Vector3.one;
+                var img = tabButton.GetComponent<Image>();
+                if (img != null) img.color = isActive ? Color.white : Color.gray;
+            }
+        }
+
+        private void UpdateFilterButtons()
+        {
+            bool showAll = !_isShopTabActive;
+
+            bool HasCategory(ItemCategory cat)
+            {
+                if (showAll) return true;
+                var shop = _controller.GetCurrentShop();
+                return shop != null && shop.itemsForSale.Any(i => i.Category == cat);
+            }
+
+            if (_filterAllButton != null) _filterAllButton.gameObject.SetActive(true);
+            if (_filterWeaponsButton != null) _filterWeaponsButton.gameObject.SetActive(HasCategory(ItemCategory.Weapon));
+            if (_filterPotionsButton != null) _filterPotionsButton.gameObject.SetActive(HasCategory(ItemCategory.Potion));
+            if (_filterScrollsButton != null) _filterScrollsButton.gameObject.SetActive(HasCategory(ItemCategory.Scroll));
+            if (_filterArmorButton != null) _filterArmorButton.gameObject.SetActive(HasCategory(ItemCategory.Armor));
+            if (_filterResourcesButton != null) _filterResourcesButton.gameObject.SetActive(HasCategory(ItemCategory.Resource));
+        }
+
+        // --- Helper Methods ---
+        private void UpdateHUD(float current, float max)
+        {
+            if (_weightText != null) _weightText.text = $"{current:F1} / {max:F1} kg";
+        }
+
+        private void UpdateGold(int amount)
+        {
+            if (_goldText != null) _goldText.text = $"{amount} G";
+        }
+
         private Sprite GetRarityDetailSprite(ItemRarity rarity)
         {
             switch (rarity)
@@ -483,6 +468,27 @@ namespace Modules.Shop
                 case ItemRarity.Legendary: return _legendaryDetailSprite;
                 default: return _commonDetailSprite;
             }
+        }
+
+        // --- Event Handlers (EventBus) ---
+        private void OnWeightChanged(WeightChangedEvent evt) => UpdateHUD(evt.CurrentWeight, evt.MaxWeight);
+
+        private void OnCurrencyChanged(CurrencyChangedEvent evt)
+        {
+            if (evt.Type == CurrencyType.Gold) UpdateGold(evt.NewAmount);
+        }
+
+        private void OnShopOpen(OpenShopEvent evt)
+        {
+            _controller.LoadShop(evt.ShopID);
+            SwitchTab(true); 
+            RedrawGrid();
+            _audioService?.PlaySFX(SoundID.SFX_UI_Click);
+        }
+        
+        private void OnItemBought(ItemBoughtEvent evt)
+        {
+            RedrawGrid();
         }
     }
 }

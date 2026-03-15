@@ -11,11 +11,16 @@ namespace Modules.Shop
 {
     public class ShopController : IService
     {
+        // --- Private Fields ---
         private readonly List<ShopConfigSO> _allShops;
         private readonly EconomyService _economyService;
         private readonly InventoryService _inventoryService;
         private ShopConfigSO _currentShop;
 
+        // --- Public Properties ---
+        public ShopID CurrentShopID => _currentShop != null ? _currentShop.ShopId : ShopID.None;
+
+        // --- Constructor ---
         public ShopController(List<ShopConfigSO> allShops, InventoryService inventory, EconomyService economy)
         {
             _allShops = allShops;
@@ -24,11 +29,7 @@ namespace Modules.Shop
             Initialize();
         }
 
-        private void Initialize()
-        {
-            // Any future setup logic goes here
-        }
-
+        // --- Public Methods ---
         public void LoadShop(ShopID shopId)
         {
             var config = _allShops.FirstOrDefault(s => s.ShopId == shopId);
@@ -38,11 +39,10 @@ namespace Modules.Shop
             }
         }
 
-        public ShopConfigSO GetCurrentShop() => _currentShop; // Keep for compatibility if needed
+        public ShopConfigSO GetCurrentShop() => _currentShop;
         
-        // Helper properties for the View
-        public ShopID CurrentShopID => _currentShop != null ? _currentShop.ShopId : ShopID.None;
         public List<ItemDataSO> GetShopItems() => _currentShop != null ? _currentShop.itemsForSale : new List<ItemDataSO>();
+        
         public string GetShopName() => _currentShop != null ? _currentShop.shopName : "Shop";
 
         public bool TryBuyItem(ItemDataSO item, int quantity)
@@ -88,7 +88,12 @@ namespace Modules.Shop
             // Notify UI
             EventBus<ItemBoughtEvent>.Publish(new ItemBoughtEvent(item, quantity));
             return true;
-        
+        }
+
+        // --- Private Methods ---
+        private void Initialize()
+        {
+            // Any future setup logic goes here
         }
     }
 }

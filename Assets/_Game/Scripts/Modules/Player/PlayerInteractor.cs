@@ -35,12 +35,12 @@ namespace Modules.Player
             {
                 // If successfully added to inventory, tell the object it has been collected.
                 collectable.OnCollected();
-                _audioService.PlaySFX(SoundID.SFX_Item_Pickup);
+                _audioService?.PlaySFX(SoundID.SFX_Item_Pickup);
             }
             else
             {
                 EventBus<TransactionFailedEvent>.Publish(new TransactionFailedEvent("Inventory Full! Cannot collect."));
-                _audioService.PlaySFX(SoundID.SFX_UI_Error);
+                _audioService?.PlaySFX(SoundID.SFX_UI_Error);
             }
         }
     }

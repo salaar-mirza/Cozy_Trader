@@ -5,6 +5,7 @@ namespace Modules.World
 {
     public class FloatingObject : MonoBehaviour
     {
+        // --- Serialized Fields ---
         [Header("Animation Settings")]
         [SerializeField] private float _jumpHeight = 0.5f;
         [SerializeField] private float _duration = 0.6f;
@@ -15,9 +16,11 @@ namespace Modules.World
         [SerializeField] private Vector3 _minShadowScale = new Vector3(0.5f, 0.5f, 1f);
         [SerializeField] private Vector3 _maxShadowScale = Vector3.one;
         
+        // --- Private Fields ---
         private Vector3 _initialLocalPos;
         private Quaternion _initialLocalRot;
 
+        // --- Unity Lifecycle ---
         private void Awake()
         {
             _initialLocalPos = transform.localPosition;
@@ -33,6 +36,7 @@ namespace Modules.World
             StartCoroutine(AnimationLoop());
         }
 
+        // --- Private Methods ---
         private IEnumerator AnimationLoop()
         {
             // Random start delay so items don't all jump in perfect unison

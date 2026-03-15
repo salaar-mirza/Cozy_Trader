@@ -7,20 +7,16 @@ namespace Modules.Economy
 {
     public class EconomyService : IService
     {
+        // --- Private Fields ---
         private Dictionary<CurrencyType, int> _currencies = new Dictionary<CurrencyType, int>();
 
+        // --- Constructor ---
         public EconomyService()
         {
             Initialize();
         }
 
-        private void Initialize()
-        {
-            // Initialize default currencies
-            _currencies[CurrencyType.Gold] = 0;
-            _currencies[CurrencyType.Gems] = 0;
-        }
-
+        // --- Public Methods ---
         public int GetAmount(CurrencyType type)
         {
             return _currencies.ContainsKey(type) ? _currencies[type] : 0;
@@ -48,6 +44,13 @@ namespace Modules.Economy
                 return true;
             }
             return false;
+        }
+
+        // --- Private Methods ---
+        private void Initialize()
+        {
+            _currencies[CurrencyType.Gold] = 0;
+            _currencies[CurrencyType.Gems] = 0;
         }
     }
 }

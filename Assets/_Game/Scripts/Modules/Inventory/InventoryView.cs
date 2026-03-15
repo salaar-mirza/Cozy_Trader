@@ -13,6 +13,7 @@ namespace Modules.Inventory
 {
     public class InventoryView : MonoBehaviour
     {
+        // --- Serialized Fields ---
         [Header("Grid Configuration")]
         [SerializeField] private Transform _gridContent;
         [SerializeField] private ItemSlotView _slotPrefab;
@@ -48,7 +49,7 @@ namespace Modules.Inventory
         [SerializeField] private Button _increaseQuantityButton;
         [SerializeField] private Button _decreaseQuantityButton;
         [SerializeField] private TextMeshProUGUI _quantityText;
-        [SerializeField] private TextMeshProUGUI _actionPreviewText; // "Dropping 5kg"
+        [SerializeField] private TextMeshProUGUI _actionPreviewText;
 
         [Header("HUD Info")]
         [SerializeField] private TextMeshProUGUI _weightText;
@@ -57,6 +58,7 @@ namespace Modules.Inventory
         [Header("Debug / Testing")]
         [SerializeField] private bool _isAtShippingBin;
 
+        // --- Private Fields ---
         private InventoryService _inventoryService;
         private EconomyService _economyService;
         private InputService _inputService;
@@ -65,30 +67,21 @@ namespace Modules.Inventory
         private int _currentActionQuantity;
         private bool _isInspecting = false;
 
-        // State tracking for filters
         private ItemCategory _currentFilterCategory = ItemCategory.None;
         private bool _currentSortByRarity = true;
         private readonly List<ItemSlotView> _spawnedSlots = new List<ItemSlotView>();
 
+        // --- Unity Lifecycle ---
         private void Awake()
         {
-            // Get services in Awake. Since this script might be on a disabled GameObject,
-            // Awake will run right before OnEnable the first time it is activated.
             _inventoryService = GameService.Get<Modules.Inventory.InventoryService>();
             _economyService = GameService.Get<Modules.Economy.EconomyService>();
             _inputService = GameService.Get<InputService>();
             _audioService = GameService.Get<AudioService>();
         }
 
-        private void OnDestroy()
-        {
-            // Event subscriptions are now handled in OnEnable/OnDisable to avoid dangling references
-            // when the object is destroyed.
-        }
-
         private void Start()
         {
-
             // Setup Buttons
             if (_closeButton != null) _closeButton.onClick.AddListener(() => gameObject.SetActive(false));
             if (_dropButton != null) _dropButton.onClick.AddListener(OnDropClicked);
@@ -97,15 +90,13 @@ namespace Modules.Inventory
             if (_decreaseQuantityButton != null) _decreaseQuantityButton.onClick.AddListener(OnDecreaseQuantity);
             
             // Setup Filters
-            // "All" sorts by Rarity Descending (Legendary -> Common)
             if (_filterAllButton != null) _filterAllButton.onClick.AddListener(() => SetFilter(ItemCategory.None, true));
-            
             if (_filterWeaponsButton != null) _filterWeaponsButton.onClick.AddListener(() => SetFilter(ItemCategory.Weapon));
             if (_filterPotionsButton != null) _filterPotionsButton.onClick.AddListener(() => SetFilter(ItemCategory.Potion));
             if (_filterScrollsButton != null) _filterScrollsButton.onClick.AddListener(() => SetFilter(ItemCategory.Scroll));
             if (_filterArmorButton != null) _filterArmorButton.onClick.AddListener(() => SetFilter(ItemCategory.Armor));
             if (_filterResourcesButton != null) _filterResourcesButton.onClick.AddListener(() => SetFilter(ItemCategory.Resource));
-            // Setup Inspect Mode
+            
             if (_detailsIconButton != null) _detailsIconButton.onClick.AddListener(ToggleInspectMode);
 
             // Initial Render
@@ -120,25 +111,21 @@ namespace Modules.Inventory
 
         private void OnEnable()
         {
-           // if (_inventoryService == null) return; // Don't subscribe if not initialized
             EventBus<InventoryUpdatedEvent>.Subscribe(OnInventoryUpdated);
             EventBus<WeightChangedEvent>.Subscribe(OnWeightChanged);
             EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
             EventBus<OpenShippingBinEvent>.Subscribe(OnShippingBinOpened);
             
-            // Reset to "All" view when opening
             RedrawGrid();
-            // If no item is selected (e.g., on first open), clear the details panel to its default state.
+            
             if (_selectedItem == null)
             {
                 ClearDetailsPanel();
             }
             
-            // Freeze Input via Service
             if (_inputService != null) 
                 _inputService.SetMovementEnabled(false);
             
-            // Refresh on Open (Fix for Stale Data)
             if (_inventoryService != null) UpdateHUD(_inventoryService.CurrentWeight, _inventoryService.MaxWeight);
             if (_economyService != null) UpdateGold(_economyService.GetAmount(CurrencyType.Gold));
             _audioService?.PlaySFX(SoundID.SFX_UI_Click);
@@ -146,45 +133,24 @@ namespace Modules.Inventory
 
         private void OnDisable()
         {
-            if (_inventoryService == null) return; // No need to unsubscribe if we never subscribed
+            if (_inventoryService == null) return;
             EventBus<InventoryUpdatedEvent>.Unsubscribe(OnInventoryUpdated);
             EventBus<WeightChangedEvent>.Unsubscribe(OnWeightChanged);
             EventBus<CurrencyChangedEvent>.Unsubscribe(OnCurrencyChanged);
             EventBus<OpenShippingBinEvent>.Unsubscribe(OnShippingBinOpened);
             
-            // Reset Bin State on close
             _isAtShippingBin = false;
 
-            // Unfreeze Input via Service
             if (_inputService != null) 
                 _inputService.SetMovementEnabled(true);
         }
 
-        // --- Event Handlers ---
-
-        // When inventory updates, refresh the current view (defaulting to All for safety, or we could track state)
-        private void OnInventoryUpdated(InventoryUpdatedEvent evt)
+        private void OnDestroy()
         {
-            if(_inventoryService != null)  RedrawGrid();
+            // Subscriptions handled cleanly in OnEnable/OnDisable
         }
 
-        private void OnShippingBinOpened(OpenShippingBinEvent evt)
-        {
-            _isAtShippingBin = true;
-            // Refresh grid to update button visibility (Show Sell, Hide Drop)
-            RedrawGrid(); 
-        }
-       
-
-        private void OnWeightChanged(WeightChangedEvent evt) => UpdateHUD(evt.CurrentWeight, evt.MaxWeight);
-
-        private void OnCurrencyChanged(CurrencyChangedEvent evt)
-        {
-            if (evt.Type == CurrencyType.Gold) UpdateGold(evt.NewAmount);
-        }
-
-        // --- UI Logic ---
-
+        // --- UI Event Handlers (Buttons) ---
         private void SetFilter(ItemCategory category, bool sortByRarity = false)
         {
             _currentFilterCategory = category;
@@ -193,126 +159,9 @@ namespace Modules.Inventory
             RedrawGrid();
         }
 
-        private void RedrawGrid()
-        {
-            // Safety check: If services aren't loaded yet, don't try to draw.
-            if (_inventoryService == null) return;
-
-            // Store a reference to what was selected before we rebuild the UI
-            ItemDataSO previouslySelectedItemData = _selectedItem?.Data;
-         
-
-            // 1. Clear existing slots
-            _spawnedSlots.Clear();
-            foreach (Transform child in _gridContent)
-            {
-                Destroy(child.gameObject);
-            }
-
-            // 2. Filter and Sort Data
-            var itemsToDisplay = _inventoryService.Items.AsEnumerable();
-
-            // Filter
-            if (_currentFilterCategory != ItemCategory.None)
-            {
-                itemsToDisplay = itemsToDisplay.Where(i => i.Data.Category == _currentFilterCategory);
-            }
-
-            // Sort
-            if (_currentSortByRarity)
-            {
-                // Order: Legendary (High Enum) -> Common (Low Enum)
-                // Then by Category to keep similar items together
-                itemsToDisplay = itemsToDisplay
-                    .OrderByDescending(i => i.Data.Rarity)
-                    .ThenBy(i => i.Data.Category);
-            }
-
-            // 3. Spawn new slots
-            foreach (var item in itemsToDisplay)
-            {
-                var slot = Instantiate(_slotPrefab, _gridContent);
-                slot.Initialize(item, OnItemSelected);
-                _spawnedSlots.Add(slot);
-            }
-
-            // 4. After redrawing, try to re-select the item that was previously selected.
-            // This handles cases where a stack's quantity changes but the item still exists.
-            var itemToReselect = _inventoryService.Items.FirstOrDefault(i => i.Data == previouslySelectedItemData);
-            if (itemToReselect != null)
-            {
-                OnItemSelected(itemToReselect);
-            }
-            else
-            {
-                // If the item is truly gone, clear the details panel.
-                ClearDetailsPanel();
-            }
-        }
-
-        private void OnItemSelected(InventoryItem item)
-        {
-            // Check if we are refreshing the currently selected item
-            bool isSameItem = _selectedItem == item;
-            _selectedItem = item;
-
-            if (!isSameItem)
-            {
-                _audioService?.PlaySFX(SoundID.SFX_UI_Click);
-            }
-            
-            // Update visual selection for all slots
-            foreach (var slot in _spawnedSlots)
-            {
-                // Ensure we are comparing the same item reference
-                if (slot != null) 
-                {
-                    slot.SetSelected(slot.CurrentItem == item);
-                }
-            }
-
-            if (_detailsPanel != null)
-            {
-                UpdateButtonVisibility();
-                  
-                if (_detailsBackground != null)
-                {
-                    // Set the background sprite based on the item's rarity
-                    _detailsBackground.sprite = GetRarityDetailSprite(item.Data.Rarity);
-                }
-
-                _detailsPanel.SetActive(true);
-                _detailsIcon.sprite = item.Data.Icon;
-                _detailsName.text = item.Data.Name;
-                _detailsDescription.text = item.Data.Description;
-                _detailsRarityText.text = item.Data.Rarity.ToString();
-                
-                // In our inventory, we care about the SELL value.
-                _detailsStats.text = $"Weight: {item.Data.Weight}kg\nSell Value: {item.Data.SellPrice}g";
-            }
-
-            // Quantity Logic
-            if (isSameItem)
-            {
-                // If we are refreshing the same item, keep the quantity but clamp it to the new max.
-                // This prevents the number from resetting to 1 annoyingly, or "disappearing" if clamped to 1.
-                _currentActionQuantity = Mathf.Clamp(_currentActionQuantity, 1, item.Quantity);
-            }
-            else
-            {
-                // New item selected, reset to 1
-                _currentActionQuantity = 1;
-            }
-            
-            UpdateActionPanel();
-        }
-
         private void OnDropClicked()
         {
             if (_selectedItem == null) return;
-
-            // Just perform the action. The OnInventoryUpdated event will trigger RedrawGrid,
-            // which will then handle clearing the details panel if the item is gone.
             _inventoryService.TryRemoveItem(_selectedItem.Data, _currentActionQuantity);
             _audioService?.PlaySFX(SoundID.SFX_UI_Success);
         }
@@ -320,18 +169,34 @@ namespace Modules.Inventory
         private void OnSellClicked()
         {
             if (_selectedItem == null) return;
-
-            // 1. Calculate Value
             int totalValue = _selectedItem.Data.SellPrice * _currentActionQuantity;
-
-            // 2. Add Gold
             _economyService.AddCurrency(CurrencyType.Gold, totalValue);
-
-            // 3. Remove Item
             _inventoryService.TryRemoveItem(_selectedItem.Data, _currentActionQuantity);
             _audioService?.PlaySFX(SoundID.SFX_UI_Success);
         }
-        
+
+        private void OnIncreaseQuantity()
+        {
+            if (_selectedItem == null) return;
+            if (_currentActionQuantity < _selectedItem.Quantity)
+            {
+                _currentActionQuantity++;
+                _audioService?.PlaySFX(SoundID.SFX_UI_Click);
+                UpdateActionPanel();
+            }
+        }
+
+        private void OnDecreaseQuantity()
+        {
+            if (_selectedItem == null) return;
+            if (_currentActionQuantity > 1)
+            {
+                _currentActionQuantity--;
+                _audioService?.PlaySFX(SoundID.SFX_UI_Click);
+                UpdateActionPanel();
+            }
+        }
+
         private void ToggleInspectMode()
         {
             _isInspecting = !_isInspecting;
@@ -340,11 +205,9 @@ namespace Modules.Inventory
             if (_detailsDescription != null) _detailsDescription.gameObject.SetActive(!_isInspecting);
             if (_detailsStats != null) _detailsStats.gameObject.SetActive(!_isInspecting);
              
-            // Toggle Action Panel elements
-            if (_quantityText != null) _quantityText.transform.parent.gameObject.SetActive(!_isInspecting); // Assuming parent is Container_Quantity
+            if (_quantityText != null) _quantityText.transform.parent.gameObject.SetActive(!_isInspecting); 
             if (_actionPreviewText != null) _actionPreviewText.gameObject.SetActive(!_isInspecting);
 
-            // Resize Icon (This depends on your layout, usually LayoutElement minHeight)
             float targetSize = _isInspecting ? 500f : 200f;
  
             if (_detailsIcon != null)
@@ -361,20 +224,118 @@ namespace Modules.Inventory
                 layoutElement.minWidth = targetSize;
                 layoutElement.preferredWidth = targetSize;
                 
-                // Force layout rebuild to apply changes immediately
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_detailsPanel.GetComponent<RectTransform>());
             }
             _audioService?.PlaySFX(SoundID.SFX_UI_Click);
             UpdateButtonVisibility();
         }
         
-    
- 
+        // --- Core UI Logic ---
+        private void RedrawGrid()
+        {
+            if (_inventoryService == null) return;
+
+            ItemDataSO previouslySelectedItemData = _selectedItem?.Data;
+
+            foreach (var slot in _spawnedSlots)
+            {
+                slot.gameObject.SetActive(false);
+            }
+            
+            int activeSlotIndex = 0;
+            var itemsToDisplay = _inventoryService.Items.AsEnumerable();
+
+            if (_currentFilterCategory != ItemCategory.None)
+            {
+                itemsToDisplay = itemsToDisplay.Where(i => i.Data.Category == _currentFilterCategory);
+            }
+
+            if (_currentSortByRarity)
+            {
+                itemsToDisplay = itemsToDisplay
+                    .OrderByDescending(i => i.Data.Rarity)
+                    .ThenBy(i => i.Data.Category);
+            }
+
+            foreach (var item in itemsToDisplay)
+            {
+                if (activeSlotIndex < _spawnedSlots.Count)
+                {
+                    var slot = _spawnedSlots[activeSlotIndex];
+                    slot.gameObject.SetActive(true);
+                    slot.Initialize(item, OnItemSelected);
+                }
+                else
+                {
+                    var slot = Instantiate(_slotPrefab, _gridContent);
+                    slot.Initialize(item, OnItemSelected);
+                    _spawnedSlots.Add(slot);
+                }
+                activeSlotIndex++;
+            }
+
+            var itemToReselect = _inventoryService.Items.FirstOrDefault(i => i.Data == previouslySelectedItemData);
+            if (itemToReselect != null)
+            {
+                OnItemSelected(itemToReselect);
+            }
+            else
+            {
+                ClearDetailsPanel();
+            }
+        }
+
+        private void OnItemSelected(InventoryItem item)
+        {
+            bool isSameItem = _selectedItem == item;
+            _selectedItem = item;
+
+            if (!isSameItem)
+            {
+                _audioService?.PlaySFX(SoundID.SFX_UI_Click);
+            }
+            
+            foreach (var slot in _spawnedSlots)
+            {
+                if (slot != null) 
+                {
+                    slot.SetSelected(slot.CurrentItem == item);
+                }
+            }
+
+            if (_detailsPanel != null)
+            {
+                UpdateButtonVisibility();
+                  
+                if (_detailsBackground != null)
+                {
+                    _detailsBackground.sprite = GetRarityDetailSprite(item.Data.Rarity);
+                }
+
+                _detailsPanel.SetActive(true);
+                _detailsIcon.sprite = item.Data.Icon;
+                _detailsName.text = item.Data.Name;
+                _detailsDescription.text = item.Data.Description;
+                _detailsRarityText.text = item.Data.Rarity.ToString();
+                _detailsStats.text = $"Weight: {item.Data.Weight}kg\nSell Value: {item.Data.SellPrice}g";
+            }
+
+            if (isSameItem)
+            {
+                _currentActionQuantity = Mathf.Clamp(_currentActionQuantity, 1, item.Quantity);
+            }
+            else
+            {
+                _currentActionQuantity = 1;
+            }
+            
+            UpdateActionPanel();
+        }
+
     private void UpdateButtonVisibility()
     {
         if (_selectedItem == null) return;
  
-        // If inspecting, hide all action buttons
         if (_isInspecting)
         {
             if (_dropButton != null) _dropButton.gameObject.SetActive(false);
@@ -382,7 +343,6 @@ namespace Modules.Inventory
             return;
         }
  
-        // Otherwise, show based on context (Bin vs Inventory)
         if (_isAtShippingBin)
         {
             if (_dropButton != null) _dropButton.gameObject.SetActive(false);
@@ -403,42 +363,16 @@ namespace Modules.Inventory
             }
         }
     }
-        
-
-        private void OnIncreaseQuantity()
-        {
-            if (_selectedItem == null) return;
-            if (_currentActionQuantity < _selectedItem.Quantity)
-            {
-                _currentActionQuantity++;
-                _audioService.PlaySFX(SoundID.SFX_UI_Click);
-                UpdateActionPanel();
-            }
-        }
-
-        private void OnDecreaseQuantity()
-        {
-            if (_selectedItem == null) return;
-            if (_currentActionQuantity > 1)
-            {
-                _currentActionQuantity--;
-                _audioService.PlaySFX(SoundID.SFX_UI_Click);
-                UpdateActionPanel();
-            }
-        }
 
         private void UpdateActionPanel()
         {
             if (_selectedItem == null) return;
 
-            // 1. Update the Number Text
             if (_quantityText != null) _quantityText.text = _currentActionQuantity.ToString();
 
-            // 2. Button Validation (Disable if limit reached)
             if (_increaseQuantityButton != null) _increaseQuantityButton.interactable = _currentActionQuantity < _selectedItem.Quantity;
             if (_decreaseQuantityButton != null) _decreaseQuantityButton.interactable = _currentActionQuantity > 1;
 
-            // 3. Live Preview of the action's consequence
             if (_actionPreviewText != null)
             {
                 float totalWeight = _selectedItem.Data.Weight * _currentActionQuantity;
@@ -466,12 +400,10 @@ namespace Modules.Inventory
             
             if (_detailsPanel == null) return;
 
-            // We keep the panel visible but clear its content to a default state.
             _detailsIcon.sprite = null;
             _detailsName.text = "Select an Item";
             if (_detailsBackground != null)
             {
-                // Revert to the default/common background when no item is selected
                 _detailsBackground.sprite = _commonDetailSprite;
             }
             _detailsDescription.text = "";
@@ -485,6 +417,8 @@ namespace Modules.Inventory
             if (_quantityText != null) _quantityText.text = "";
             if (_actionPreviewText != null) _actionPreviewText.text = "";
         }
+
+        // --- Helpers ---
         private Sprite GetRarityDetailSprite(ItemRarity rarity)
         {
             switch (rarity)
@@ -507,6 +441,25 @@ namespace Modules.Inventory
         {
             if (_goldText != null)
                 _goldText.text = $"{amount} G";
+        }
+
+        // --- Event Handlers (EventBus) ---
+        private void OnInventoryUpdated(InventoryUpdatedEvent evt)
+        {
+            if(_inventoryService != null) RedrawGrid();
+        }
+
+        private void OnShippingBinOpened(OpenShippingBinEvent evt)
+        {
+            _isAtShippingBin = true;
+            RedrawGrid(); 
+        }
+       
+        private void OnWeightChanged(WeightChangedEvent evt) => UpdateHUD(evt.CurrentWeight, evt.MaxWeight);
+
+        private void OnCurrencyChanged(CurrencyChangedEvent evt)
+        {
+            if (evt.Type == CurrencyType.Gold) UpdateGold(evt.NewAmount);
         }
     }
 }

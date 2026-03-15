@@ -12,10 +12,12 @@ hide empty members
 ' === LEGEND
 ' ===============================================================
 legend top left
-| Symbol | Relationship       |
-| ..>    | Dependency (Uses)  |
-| --o    | Composition (Owns) |
-| --|>   | Implements         |
+| Symbol         | Relationship              |
+| ..>            | Dependency (Uses / Gets)  |
+| --o            | Composition (Owns)        |
+| ..[#green]>    | EventBus: Publishes       |
+| ..[#crimson]>  | EventBus: Subscribes      |
+| ..[#royalblue]>| GameService: Gets         |
 end legend
 
 ' ===============================================================
@@ -23,6 +25,7 @@ end legend
 ' ===============================================================
 
 interface IGameEvent <<marker>>
+interface IService <<marker>>
 
 class EventBus<T extends IGameEvent> <<static>> {
   + {static} Publish(T event)
@@ -46,15 +49,15 @@ note right of GameInitializer
 end note
 
 note bottom of EventBus
-  Generic Message Bus.
-  Fully decouples
-  all systems.
+  PUSH Channel:
+  Decoupled broadcast.
+  No sender knows receiver.
 end note
 
 note bottom of GameService
-  Service Locator.
-  Global access hub
-  for all services.
+  PULL Channel:
+  Direct reference lookup.
+  Caller knows what it needs.
 end note
 
 ' ===============================================================
@@ -118,6 +121,11 @@ class CurrencyChangedEvent <<IGameEvent>> {
   + Type: CurrencyType
 }
 
+class ItemBoughtEvent <<IGameEvent>> {
+  + Item: ItemDataSO
+  + Quantity: int
+}
+
 ' ===============================================================
 ' === [WEST] INPUT & PLAYER QUADRANT
 ' ===============================================================
@@ -178,8 +186,7 @@ InventoryUpdatedEvent ..|> IGameEvent
 CurrencyChangedEvent ..|> IGameEvent
 OpenShopEvent ..|> IGameEvent
 ShowNotificationEvent ..|> IGameEvent
-
-interface IService <<marker>>
+ItemBoughtEvent ..|> IGameEvent
 
 ' ===============================================================
 ' === LAYOUT: FORCE ORBITAL CROSS TOPOLOGY
@@ -193,7 +200,7 @@ GameService -[hidden]right- EventBus
 ItemDataSO -[hidden]down- GameInitializer
 InventoryService -[hidden]down- GameService
 InventoryView -[hidden]down- InventoryService
-InventoryUpdatedEvent -[hidden]down- InventoryView
+InventoryUpdatedEvent -[hidden]right- InventoryView
 
 ' -- South anchor --
 GameInitializer -[hidden]down- ShopConfigSO
@@ -201,6 +208,7 @@ GameService -[hidden]down- EconomyService
 EconomyService -[hidden]down- ShopController
 ShopView -[hidden]down- ShopController
 OpenShopEvent -[hidden]right- CurrencyChangedEvent
+CurrencyChangedEvent -[hidden]right- ItemBoughtEvent
 
 ' -- West anchor --
 InputService -[hidden]right- GameInitializer
@@ -217,38 +225,46 @@ AudioConfigSO -[hidden]down- AudioService
 ' === RELATIONSHIPS
 ' ===============================================================
 
-' --- GameInitializer creates & registers services (Composition) ---
+' --- GameInitializer: Composition & Registration ---
 GameInitializer --o InventoryService
 GameInitializer --o EconomyService
 GameInitializer --o ShopController
 GameInitializer ..> GameService : registers
-GameInitializer ..> AudioService : uses
-GameInitializer ..> InputService : uses
+GameInitializer ..> AudioService : registers
+GameInitializer ..> InputService : registers
 
-' --- North: Inventory ---
-InventoryService ..> ItemDataSO : uses
-InventoryService ..> EventBus : publishes\nInventoryUpdatedEvent
-InventoryView ..> GameService : gets services
-InventoryView ..> InventoryService : uses
+' ================================================================
+' === PULL CHANNEL: GameService.Get<T>()  [blue arrows]
+' ================================================================
+InventoryView ..[#royalblue]> GameService   : <<gets>>\nInventoryService
+ShopView ..[#royalblue]> GameService        : <<gets>>\nShopController
+PlayerInteractor ..[#royalblue]> GameService : <<gets>>\nInventoryService\n+ AudioService
+ShopTrigger ..[#royalblue]> GameService     : <<gets>>\nShopController
 
-' --- South: Commerce ---
+' ================================================================
+' === PUSH CHANNEL: EventBus  [green = publish, red = subscribe]
+' ================================================================
+
+' -- Publishers (green) --
+InventoryService ..[#green]> EventBus  : <<publishes>>\nInventoryUpdatedEvent
+EconomyService ..[#green]> EventBus    : <<publishes>>\nCurrencyChangedEvent
+ShopController ..[#green]> EventBus   : <<publishes>>\nItemBoughtEvent
+ShopTrigger ..[#green]> EventBus      : <<publishes>>\nOpenShopEvent
+PlayerInteractor ..[#green]> EventBus  : <<publishes>>\nShowNotificationEvent
+
+' -- Subscribers (red) --
+InventoryView ..[#crimson]> EventBus  : <<subscribes>>\nInventoryUpdatedEvent
+ShopView ..[#crimson]> EventBus       : <<subscribes>>\nOpenShopEvent
+
+' ================================================================
+' === DIRECT SERVICE DEPENDENCIES (grey, internal wiring)
+' ================================================================
 ShopController ..> InventoryService : uses
-ShopController ..> EconomyService : uses
-ShopController ..> ShopConfigSO : uses
-ShopController ..> EventBus : publishes\nItemBoughtEvent
-EconomyService ..> EventBus : publishes\nCurrencyChangedEvent
-ShopView ..> GameService : gets services
-ShopView ..> ShopController : uses
-
-' --- West: Input & Player ---
-PlayerMovement ..> InputService : uses
-PlayerInteractor ..> InventoryService : uses
-PlayerInteractor ..> AudioService : uses
-PlayerInteractor ..> EventBus : publishes\nShowNotificationEvent
-
-' --- East: World & Audio ---
-AudioService ..> AudioConfigSO : uses
-ShopTrigger ..> EventBus : publishes\nOpenShopEvent
+ShopController ..> EconomyService   : uses
+ShopController ..> ShopConfigSO     : uses
+InventoryService ..> ItemDataSO     : uses
+PlayerMovement ..> InputService     : uses
+AudioService ..> AudioConfigSO      : uses
 ResourceSpawner --o CollectableResource : creates
-ResourceSpawner ..> ItemDataSO : uses
+ResourceSpawner ..> ItemDataSO      : uses
 @enduml

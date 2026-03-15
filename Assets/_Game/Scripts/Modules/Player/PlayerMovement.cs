@@ -6,13 +6,16 @@ namespace Modules.Player
     [RequireComponent(typeof(Rigidbody2D))]
     public class PlayerMovement : MonoBehaviour
     {
+        // --- Serialized Fields ---
         [Header("Settings")]
         [SerializeField] private float _moveSpeed = 5f;
 
+        // --- Private Fields ---
         private Rigidbody2D _rb;
         private Vector2 _movementInput;
         private InputService _inputService;
 
+        // --- Unity Lifecycle ---
         private void Start()
         {
             _rb = GetComponent<Rigidbody2D>();
@@ -33,8 +36,5 @@ namespace Modules.Player
         {
             _rb.velocity = _movementInput * _moveSpeed;
         }
-
-        // Note: SetMovementEnabled logic is now handled inside InputService.
-        // InputService.MovementInput will return Vector2.zero if movement is disabled.
     }
 }

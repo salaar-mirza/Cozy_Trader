@@ -15,6 +15,7 @@ namespace Modules.Shop
     [CreateAssetMenu(fileName = "NewShopConfig", menuName = "RPG/Shop/Shop Config")]
     public class ShopConfigSO : ScriptableObject
     {
+        // --- Serialized Fields ---
         [Header("Shop Configuration")]
         public string shopName;
         public ShopID ShopId;
@@ -23,10 +24,9 @@ namespace Modules.Shop
         [Header("Stock")]
         public List<ItemDataSO> itemsForSale;
 
-        /// <summary>
-        /// This runs in the editor whenever you change a value in the Inspector.
-        /// It acts as a safety guard to ensure data consistency.
-        /// </summary>
+        // --- Unity Editor ---
+        
+        // Safety guard to ensure data consistency when changed in Inspector
         private void OnValidate()
         {
             if (itemsForSale == null) return;

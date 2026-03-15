@@ -10,24 +10,19 @@ namespace Modules.Inventory
 {
     public class InventoryService : IService, System.IDisposable
     {
+        // --- Public Properties ---
         public List<InventoryItem> Items { get; private set; } = new List<InventoryItem>();
-        
         public float MaxWeight { get; private set; } = 50f;
         public float CurrentWeight { get; private set; }
 
-        // Config: Gold weight (e.g., 0.001kg per coin)
+        // --- Private Fields & Constants ---
         private const float GOLD_WEIGHT_PER_UNIT = 0.001f; 
         private int _currentGold = 0;
 
+        // --- Constructor & Lifecycle ---
         public InventoryService()
         {
             Initialize();
-        }
-
-        private void Initialize()
-        {
-            // Subscribe to economy changes to update weight
-            EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
         }
 
         public void Dispose()
@@ -35,6 +30,7 @@ namespace Modules.Inventory
             EventBus<CurrencyChangedEvent>.Unsubscribe(OnCurrencyChanged);
         }
 
+        // --- Public Methods ---
         public bool CanAddItem(ItemDataSO item, int quantity)
         {
             float projectedWeight = CurrentWeight + (item.Weight * quantity);
@@ -126,13 +122,10 @@ namespace Modules.Inventory
             RecalculateWeight();
         }
 
-        private void OnCurrencyChanged(CurrencyChangedEvent evt)
+        // --- Private Methods ---
+        private void Initialize()
         {
-            if (evt.Type == CurrencyType.Gold)
-            {
-                _currentGold = evt.NewAmount;
-                RecalculateWeight();
-            }
+            EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
         }
 
         private void RecalculateWeight()
@@ -143,6 +136,16 @@ namespace Modules.Inventory
             CurrentWeight = itemWeight + goldWeight;
             
             EventBus<WeightChangedEvent>.Publish(new WeightChangedEvent(CurrentWeight, MaxWeight));
+        }
+
+        // --- Event Handlers ---
+        private void OnCurrencyChanged(CurrencyChangedEvent evt)
+        {
+            if (evt.Type == CurrencyType.Gold)
+            {
+                _currentGold = evt.NewAmount;
+                RecalculateWeight();
+            }
         }
     }
 }

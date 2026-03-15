@@ -1,14 +1,15 @@
 using UnityEngine;
+using Core.Data;
 using Core.Services;
 using Modules.Economy;
 using Modules.Inventory;
 using Modules.Shop;
-using Core.Data;
 
 namespace Core
 {
     public class GameInitializer : MonoBehaviour
     {
+        // --- Serialized Fields ---
         [Header("Configuration")]
         [SerializeField] private ShopServiceConfig _shopConfig;
         [SerializeField] private InputService _inputService;
@@ -16,6 +17,7 @@ namespace Core
         [SerializeField] private ItemDataSO _startingSword;
         [SerializeField] private int _startingGold = 500;
 
+        // --- Unity Lifecycle ---
         private void Awake()
         {
             // --- 1. Create Services (Pure C#) ---
@@ -30,9 +32,6 @@ namespace Core
             GameService.Register(shopController);
             GameService.Register(_inputService);
             GameService.Register(_audioService);
-
-
-            Debug.Log("--- All Services Initialized ---");
 
             // --- 3. Set Initial Game State ---
             economyService.AddCurrency(CurrencyType.Gold, _startingGold);

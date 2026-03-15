@@ -8,6 +8,7 @@ namespace Modules.Inventory
 {
     public class ItemSlotView : MonoBehaviour
     {
+        // --- Serialized Fields ---
         [Header("Core Components")]
         [SerializeField] private Button _button;
         [SerializeField] private Image _iconImage;
@@ -31,33 +32,32 @@ namespace Modules.Inventory
         [SerializeField] private Sprite _epicSprite;
         [SerializeField] private Sprite _legendarySprite;
 
+        // --- Public Properties ---
         public InventoryItem CurrentItem { get; private set; }
+        
+        // --- Private Fields ---
         private Action<InventoryItem> _onClicked;
 
+        // --- Public Methods ---
         public void Initialize(InventoryItem item, Action<InventoryItem> onClicked)
         {
             CurrentItem = item;
             _onClicked = onClicked;
 
-            // 1. Setup Icon
             _iconImage.sprite = item.Data.Icon;
             
-            // 2. Setup Name (Optional)
             if (_nameText != null) _nameText.text = item.Data.Name;
             if (_nameRoot != null) _nameRoot.SetActive(true);
 
-            // 3. Setup Quantity
             bool hasQuantity = item.Quantity > 1;
             if (_quantityRoot != null) _quantityRoot.SetActive(hasQuantity);
             if (_quantityText != null) _quantityText.text = item.Quantity.ToString();
 
-            // 4. Apply Rarity Background (The Table Cloth)
             if (_backgroundImage != null)
             {
                 _backgroundImage.sprite = GetRaritySprite(item.Data.Rarity);
             }
             
-            // 5. Button Logic
             _button.onClick.RemoveAllListeners();
             _button.onClick.AddListener(() => _onClicked?.Invoke(CurrentItem));
             
@@ -70,6 +70,7 @@ namespace Modules.Inventory
             if (_selectionOutline != null) _selectionOutline.SetActive(isSelected);
         }
 
+        // --- Private Methods ---
         private Sprite GetRaritySprite(ItemRarity rarity)
         {
             switch (rarity)
