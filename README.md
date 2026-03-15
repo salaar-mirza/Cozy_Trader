@@ -6,6 +6,8 @@
  [![Cozy Trader Gameplay](GamePlay/Shop&PlayerInventory_Title.png)](https://youtu.be/squnRexD6qg)
  *Click the image above to watch the full technical gameplay showcase!*
  
+[▶️ Play Cozy Trader on Unity Play](https://play.unity.com/en/games/64776a55-0374-47e4-b4cc-7b4685df762d/cozy-trader)
+ 
  </div>
  
  ---
